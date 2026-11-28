@@ -311,16 +311,17 @@ test('attachBoredomUi does not touch localStorage at boot', () => {
 });
 
 test('the module boots against a real window and document (vm-safe, no timers required)', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'bored-ui.js'), 'utf8');
   const doc = makeDoc();
   const windowShim = {};
-  const factory = new Function('document', 'window', 'globalThis', globalThis.__boredUiSource);
+  const factory = new Function('document', 'window', 'globalThis', source);
   factory(doc, windowShim, undefined);
   const card = doc.getElementById('bored-card');
   assert.ok(card, 'bored-card was injected at boot');
 });
 
 test('index.html wires bored-logic.js and bored-ui.js as defer scripts after the quote card', () => {
-  const indexHtml = globalThis.__boredIndexHtml;
+  const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const logicTag = '<script src="bored-logic.js" defer></script>';
   const uiTag = '<script src="bored-ui.js" defer></script>';
   const quoteUiTag = '<script src="quotable-ui.js" defer></script>';
