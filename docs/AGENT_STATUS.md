@@ -1,3 +1,7 @@
+- [Daymark engineering status — 20261128T164000Z (Cycle A: quote + bored glance press feedback + success flash)](./CURRENT_STATUS_20261128T164000Z.md)
+
+- 2026-11-28 ~16:40Z Cycle A (Grok 4.7): added glass press feedback to #quote-check/#quote-clear and #bored-check/#bored-clear, plus reduced-motion-safe success flash on #quote-status and #bored-status. styles.css only. Physical device NOT TESTED.
+
 - [Daymark engineering status — 20261128T130000Z (keyless boredom-buster activity glance card, branch feat/bored-card-vibe-20261128)](./CURRENT_STATUS_20261128T130000Z.md)
 
 - 2026-11-28 ~13:00Z Boredom-buster glance card run (Vibe, GLM 5.3 Flash): issue #348 glance-card ladder -> PR "feat(web): keyless boredom-buster activity glance card for the web prototype" (branch feat/bored-card-vibe-20261128, base main b1e2697367e8d305c337bb658ba4645ea4def42c). Feature: stateless keyless bored-api.appbrewery.com/random (optionally ?type= with the 9 documented activity types; normalizeActivityType fail-closed: empty=any category, junk rejected because the endpoint silently ignores unknown types), honest record (activity 200-char, HTTPS-only link 200-char cap, participants 1-20 integer, price 0-1, kidFriendly boolean fail-closed), 256KB bounded read via response-body-logic, ok taxonomy, busy guard, #bored-card after #quote-card (fallback fact/joke/advice/xkcd/hijri/prayer-times/space-news/iss/earthquake/country/weather), zero timers/polling, nothing saved on device, MainActivity untouched, no new permissions/services/storage keys. Tests 19 logic + 19 UI; harness PASS on exact authored bytes; live endpoint probe PASS (HTTP 200 for /random and ?type=education). CI + merge outcome recorded in the follow-up snapshot + PR/issue comments.
@@ -160,36 +164,4 @@
 - [Daymark engineering status — 2026-11-12T04:50:00Z (daylight and UV planner card, branch feat/daylight-card-vibe-20261112)](./CURRENT_STATUS_20261112T045000Z.md)
 
 # Agent status index
-- [CURRENT_STATUS_20261119T134540Z.md](./CURRENT_STATUS_20261119T134540Z.md) — The timestamped 13:45:40Z snapshot is preserved as historical evidence for `d929cb56`; it is not the latest PR state. Live verification at 2026-11-19T14:25Z found PR #815 open at exact head `34c275bece854d2007159b29bd5f72201021141c`, base/main `0aa24edf70c7f8e790c9d1df5a89615398ab66c7`, GitHub `CLEAN`, and 14/14 exact-head checks successful. System Watchdog's fresh review of this exact head cleared code/security and the IME checks, and identified this stale index entry as the remaining documentation gap; a still-registered zero-bounds `TYPE_INPUT_METHOD` window intentionally keeps the strict absence wait pending until its bounded timeout. This index-only update records the current exact facts; the resulting docs-only head still requires fresh exact-head CI, Watchdog review, and clean mergeability before merge. Pre-push local validation on the preceding code head: `sh android-app/tools/check-v1-source.sh` PASS (exit 0; Android core: 440 assertions; intent parser/handoff guards PASS); `npm test` PASS (1,475/1,475); Android instrumentation compilation NOT RUN because this sandbox has no Android SDK. Physical device NOT TESTED. The older Focus API 36 failure was a separate unchanged paused-notification assertion on predecessor `2e92ef1`, not caused or mitigated by the IME work; the 13:22:56Z snapshot records the correction to the older 13:00Z attribution. Preserve all dated snapshots as historical.
-- [CURRENT_STATUS_20261119T132256Z.md](./CURRENT_STATUS_20261119T132256Z.md) — Historical 13:21Z verification of predecessor remote head `2e92ef1` on base `0aa24edf`: 12/14 checks passed, with the distinct Focus API36 assertion and Service Worker API36 dependency-resolution failures. The snapshot predates the later `dd221823` implementation commit and `d929cb56` status-index commit; it is not current CI evidence. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261119T121713Z.md](./CURRENT_STATUS_20261119T121713Z.md) — Historical 12:17Z snapshot: `main` `8def610b`; PR #816 merged with 6/6 checks. PR #815 was then at superseded head `4f65143d` with 7 checks passed and 7 in progress. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261119T121202Z.md](./CURRENT_STATUS_20261119T121202Z.md) — Historical 12:12Z snapshot for superseded PR #815 head `f44e816c`; its API 36 failure was superseded by head `4f65143d`. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261119T074500Z.md](./CURRENT_STATUS_20261119T074500Z.md) — Cycle B: potd glass press feedback + status success flash. Physical device NOT TESTED.
-
-- [CURRENT_STATUS_20261119T043600Z.md](./CURRENT_STATUS_20261119T043600Z.md) — Cycle A: main clean after CI manifest verification, no open incomplete work. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261118T102500Z.md](./CURRENT_STATUS_20261118T102500Z.md) — Cycle B: styles.css fully restored (65k), country card merged, main green. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261116T120800Z.md](./CURRENT_STATUS_20261116T120800Z.md) — Cycle B: PR #779 Saved sites complete on branch + a11y rail count; merge blocked by API 36 flake. Web polish consistent. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261116T060800Z.md](./CURRENT_STATUS_20261116T060800Z.md) — Cycle B: PR #779 Saved sites complete on branch; merge blocked by API 36 flake. Web polish consistent. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261115T214000Z.md](./CURRENT_STATUS_20261115T214000Z.md) — Cycle B: MainActivity restore prepared for open PR #779; web polish consistent on main. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261116T013500Z.md](./CURRENT_STATUS_20261116T013500Z.md) — Cycle A: progress on open Android bookmark PR #779 (security marker + URI routing guards). Physical device NOT TESTED.
-- [CURRENT_STATUS_20261114T044000Z.md](./CURRENT_STATUS_20261114T044000Z.md) — Cycle B verification: Cycle A dictionary card complete; small structured-results polish added on branch. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261114T042209Z.md](./CURRENT_STATUS_20261114T042209Z.md) - keyless dictionary lookup card (Free Dictionary API) on branch feat/dictionary-card-vibe-20261114. Physical device NOT TESTED.
-- [CURRENT_STATUS_20261114T040000Z.md](./CURRENT_STATUS_20261114T040000Z.md) — Cycle B verification: Cycle A storage fencing complete; small clear-completed busy feedback polish added on branch. Physical device NOT TESTED.
-- Previous: [CURRENT_STATUS_20261114T024500Z.md](./CURRENT_STATUS_20261114T024500Z.md) — Cycle B verification: Cycle A storage fencing complete on main `3b8557e`; UI polish consistent. Physical device NOT TESTED.
-
-
-## Before acting
-
-1. Open the latest snapshot for context.
-2. Re-check live `main` SHA, relevant open/closed PRs and issues, and Actions runs for exact heads; verify Releases/tags when release decisions are involved.
-3. If documents conflict, live source/GitHub evidence wins for current state; record the discrepancy and create/update the next dated snapshot. Never copy old SHA values or status labels as if they were current.
-
-## Snapshot maintenance
-
-- Keep durable policy in root `AGENTS.md`; do not repeat it in every snapshot.
-- Put current versions, releases, PR/issue state, agent assignments, CI results, blockers, and device-test status in dated snapshots.
-- Preserve old snapshots as historical evidence. Add a new snapshot rather than rewriting the past to make it appear current.
-- Always include the verification timestamp, evidence links, exact commit/PR heads where relevant, and what was **not** tested.
-- Do not report “PASS”, “merged”, “published”, or “device verified” without evidence for the exact object.
-- [Daymark engineering status — 2026-11-17T08:40:00Z (Cycle B: launch press feedback)](./CURRENT_STATUS_20261117T084000Z.md)
-
+- [CURRENT_STATUS_20261119T134540Z.md](./CURRENT_STATUS_20261119T134540Z.md) — The timestamped 13:45:40Z snapshot is preserved as historical evidence for `d929cb56`; it is not the latest PR state. Live verification at 2026-11-19T14:25Z found PR #815 open at e
