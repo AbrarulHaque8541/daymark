@@ -1,3 +1,7 @@
+- [Daymark engineering status — 20261129T164200Z (Cycle B: Qibla glance press feedback)](./CURRENT_STATUS_20261129T164200Z.md)
+
+- 2026-11-29 ~16:42Z Cycle B (Grok 4.7): added glass press feedback to the #qibla-card Check/Clear buttons, matching the other glance cards (accent #16705f). styles.css only. Physical device NOT TESTED.
+
 - [Daymark engineering status — 20261129T163600Z (keyless Qibla direction glance card, branch feat/qibla-card-vibe-20261129)](./CURRENT_STATUS_20261129T163600Z.md)
 
 - 2026-11-29 ~16:36Z Qibla direction glance card run (Vibe, GLM 5.3 Flash): issue #348 glance-card ladder -> new keyless Qibla bearing card. api.aladhan.com/v1/qibla/{lat}/{lng} (no API key, same trusted public API as the prayer-times and hijri cards). Fixed offline 8-city reference table (Kanyakumari default), fail-closed coordinate and bearing validation, HTTPS bounded 256KB read via response-body-logic, 8-point compass label, honest error taxonomy, busy guard, #qibla-card injected after #hijri-card, zero timers, nothing saved on device, MainActivity untouched, no new permissions/services/storage keys. Tests 12 logic + 18 UI; harness 30/30 PASS on exact authored bytes. Live probe PASS (api.aladhan.com/v1/qibla/8.0883/77.5385 HTTP 200, direction 294.37). Local npm test/check-v1-source/run-core-tests/Gradle NOT RUN; browser/device NOT TESTED.
