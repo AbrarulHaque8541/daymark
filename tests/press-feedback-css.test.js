@@ -30,6 +30,24 @@ test('press feedback CSS stays complete, deduplicated, cascade-correct, and redu
     'stylesheet braces must remain balanced');
 });
 
+test('newest keyless glance cards share the glass press feedback treatment', () => {
+  // Cycle B polish: the most recent keyless glance cards (quote, boredom,
+  // puppy) must receive the same active scale + accent tint already used by
+  // the rest of the glass design (accent #16705f). Removing any of these
+  // selectors must fail this test.
+  const required = [
+    '#quote-check:active', '#quote-clear:active',
+    '#bored-check:active', '#bored-clear:active',
+    '#puppy-check:active', '#puppy-clear:active',
+    '#iss-check:active', '#iss-clear:active',
+    '#fact-check:active', '#fact-clear:active'
+  ];
+  for (const selector of required) {
+    assert.ok(css.includes(selector), 'missing glass press selector: ' + selector);
+  }
+  assert.match(css, /#puppy-check:active,\s*#puppy-clear:active\s*\{\s*transform:\s*scale\(0\.96\);\s*background:\s*rgba\(22,\s*112,\s*95,\s*0\.12\);/);
+});
+
 test('a busy button renders exactly one spinner, on the leading before layer', () => {
   // styles.css used to draw its own trailing spinner (.button.is-busy::after) on top
   // of the leading spinner in styles-motion-efficiency.css (.button.is-busy::before),
