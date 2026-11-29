@@ -1,3 +1,7 @@
+- [Daymark engineering status — 20261129T164500Z (Cycle A: Qibla glance press feedback)](./CURRENT_STATUS_20261129T164500Z.md)
+
+- 2026-11-29 ~16:45Z Cycle A (Grok 4.7): added glass press feedback to the #qibla-check/#qibla-clear buttons, matching the other glance cards. styles.css only. Physical device NOT TESTED.
+
 - [Daymark engineering status — 20261129T201600Z (Cycle B: Puppy/Bored/Quote glance press feedback)](./CURRENT_STATUS_20261129T201600Z.md)
 
 - 2026-11-29 ~20:16Z Cycle B (Grok 4.7): added glass press feedback to the #puppy-card, #bored-card and #quote-card Check/Clear buttons, matching the other glance cards. styles.css only. Physical device NOT TESTED.
