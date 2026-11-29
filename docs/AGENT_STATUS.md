@@ -1,3 +1,7 @@
+- [Daymark engineering status — 20261130T011000Z (Cycle A: skip-to-main-content accessibility link)](./CURRENT_STATUS_20261130T011000Z.md)
+
+- 2026-11-30 ~01:10Z Cycle A (Grok 4.7): added a professional glass skip-to-main-content link (accent #16705f) that appears only on keyboard focus, with press feedback. index.html + styles.css. Local Node tests 2288/2288 PASS. Physical device NOT TESTED.
+
 - [Daymark engineering status — 20261129T164200Z (Cycle B: Qibla glance press feedback)](./CURRENT_STATUS_20261129T164200Z.md)
 
 - 2026-11-29 ~16:42Z Cycle B (Grok 4.7): added glass press feedback to the #qibla-card Check/Clear buttons, matching the other glance cards (accent #16705f). styles.css only. Physical device NOT TESTED.
