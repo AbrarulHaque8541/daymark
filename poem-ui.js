@@ -56,6 +56,16 @@
     clearButton.setAttribute('title', 'Clear the poem view');
     clearButton.setAttribute('aria-label', 'Clear the poem view');
     form.appendChild(clearButton);
+
+    const copyButton = doc.createElement('button');
+    copyButton.id = 'poem-copy';
+    copyButton.className = 'button button-quiet';
+    copyButton.setAttribute('type', 'button');
+    copyButton.textContent = 'Copy';
+    copyButton.setAttribute('title', 'Copy the poem excerpt');
+    copyButton.setAttribute('aria-label', 'Copy the poem excerpt');
+    copyButton.disabled = true;
+    form.appendChild(copyButton);
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
@@ -93,6 +103,7 @@
     const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
     const fetchImpl = env.fetch
       || (win && typeof win.fetch === 'function' ? (input, init) => win.fetch(input, init) : null);
+    const clipboard = env.clipboard || (win && win.navigator && win.navigator.clipboard) || null;
 
     const card = ensureCard(doc);
 
@@ -100,10 +111,12 @@
     const formEl = element('poem-form');
     const buttonEl = element('poem-check');
     const clearEl = element('poem-clear');
+    const copyEl = element('poem-copy');
     const statusEl = element('poem-status');
     const resultEl = element('poem-result');
 
     let busy = false;
+    let currentCopyText = '';
 
     function setBusy(isBusy) {
       busy = isBusy;
@@ -112,6 +125,7 @@
         if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') buttonEl.classList.toggle('is-busy', isBusy);
         buttonEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
       }
+      if (copyEl) copyEl.disabled = isBusy || !currentCopyText;
     }
 
     function status(message, isSuccess) {
@@ -127,6 +141,8 @@
       if (!resultEl) return;
       while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
       resultEl.textContent = '';
+      currentCopyText = '';
+      if (copyEl) copyEl.disabled = true;
     }
 
     async function onCheck() {
@@ -170,6 +186,7 @@
       if (record.titleTruncated || record.authorTruncated || record.excerptTruncated) {
         lines.push('Some text was shortened to fit this card.');
       }
+      currentCopyText = lines.join('\n');
       for (let i = 0; i < lines.length; i += 1) {
         const line = doc.createElement('p');
         line.className = 'feed-list-item';
@@ -177,12 +194,27 @@
         if (resultEl.appendChild) resultEl.appendChild(line);
       }
       if (resultEl.setAttribute) resultEl.setAttribute('aria-live', 'polite');
+      if (copyEl) copyEl.disabled = !currentCopyText;
     }
 
     function onClear() {
       if (busy) return;
       clearResult();
       status('Cleared. Tap Check for a random poem.', false);
+    }
+
+    async function onCopy() {
+      if (busy || !currentCopyText) return;
+      if (!clipboard || typeof clipboard.writeText !== 'function') {
+        status('Copy is unavailable in this browser.', false);
+        return;
+      }
+      try {
+        await clipboard.writeText(currentCopyText);
+        status('Copied the poem excerpt. Nothing saved on this device.', true);
+      } catch (err) {
+        status('Could not copy: ' + (err && err.message ? err.message : 'unknown'), false);
+      }
     }
 
     function onSubmit(event) {
@@ -195,13 +227,20 @@
       onClear();
     }
 
+    function onCopyClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onCopy();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (buttonEl) buttonEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (copyEl) copyEl.addEventListener('click', onCopyClick);
 
     return {
       onCheck: onCheck,
       onClear: onClear,
+      onCopy: onCopy,
       detach() {
         setBusy(false);
       }
