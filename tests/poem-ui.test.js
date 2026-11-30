@@ -306,3 +306,53 @@ test('index.html wires both poem scripts with defer tags', () => {
   assert.ok(html.lastIndexOf(logicTag) === html.indexOf(logicTag), 'logic tag duplicated');
   assert.ok(html.lastIndexOf(uiTag) === html.indexOf(uiTag), 'ui tag duplicated');
 });
+
+test('copy button is present and starts disabled', () => {
+  const doc = makeDoc();
+  attach(doc);
+  const copy = doc.getElementById('poem-copy');
+  assert.ok(copy);
+  assert.strictEqual(copy.textContent, 'Copy');
+  assert.strictEqual(copy.disabled, true);
+  assert.strictEqual(copy.getAttribute('aria-label'), 'Copy the poem excerpt');
+});
+
+test('successful check enables copy and copies the excerpt text', async () => {
+  const doc = makeDoc();
+  let copied = null;
+  const mockClipboard = { writeText: async (text) => { copied = text; } };
+  attach(doc, {
+    fetch: async () => okResponse(JSON.stringify(samplePayload())),
+    clipboard: mockClipboard
+  });
+  doc.getElementById('poem-check').dispatch('click', {});
+  await settle();
+  const copy = doc.getElementById('poem-copy');
+  assert.strictEqual(copy.disabled, false);
+  await copy.dispatch('click', {});
+  assert.ok(copied && copied.includes('Title: The Road Not Taken'));
+  assert.ok(copied.includes('By: Robert Frost'));
+  assert.ok(copied.includes('Excerpt: Two roads diverged in a yellow wood,'));
+  const status = doc.getElementById('poem-status').textContent;
+  assert.ok(status.includes('Copied the poem excerpt'));
+  assert.ok(doc.getElementById('poem-status').classList.set.has('is-success'));
+});
+
+test('clear disables the copy button again', async () => {
+  const doc = makeDoc();
+  attach(doc, { fetch: async () => okResponse(JSON.stringify(samplePayload())) });
+  doc.getElementById('poem-check').dispatch('click', {});
+  await settle();
+  assert.strictEqual(doc.getElementById('poem-copy').disabled, false);
+  await doc.getElementById('poem-clear').dispatch('click', {});
+  assert.strictEqual(doc.getElementById('poem-copy').disabled, true);
+});
+
+test('copy without clipboard reports unavailable', async () => {
+  const doc = makeDoc();
+  attach(doc, { fetch: async () => okResponse(JSON.stringify(samplePayload())), clipboard: null });
+  doc.getElementById('poem-check').dispatch('click', {});
+  await settle();
+  await doc.getElementById('poem-copy').dispatch('click', {});
+  assert.ok(doc.getElementById('poem-status').textContent.includes('Copy is unavailable'));
+});
