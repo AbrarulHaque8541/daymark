@@ -215,10 +215,11 @@ test('a successful check renders the poem and an honest status', async () => {
   assert.ok(result.includes('Excerpt: Two roads diverged in a yellow wood,'));
   assert.ok(result.includes('The full poem has 4 lines at poetrydb.org.'));
   assert.strictEqual(requested, 'https://poetrydb.org/random');
-  const status = doc.getElementById('poem-status').textContent;
-  assert.ok(status.includes('Updated'));
-  assert.ok(status.includes('nothing saved on this device'));
-  assert.ok(doc.getElementById('poem-status').classList.set.has('is-success'));
+  const status = doc.getElementById('poem-status');
+  assert.ok(status.textContent.includes('Updated'));
+  assert.ok(status.textContent.includes('nothing saved on this device'));
+  assert.ok(status.classList.set.has('is-success'));
+  assert.strictEqual(status.getAttribute('title'), 'Poem fetched successfully');
 });
 
 test('an empty author renders as an honest unknown-author label', async () => {
@@ -239,6 +240,7 @@ test('a failed check clears any previous result', async () => {
   await settle();
   assert.strictEqual(doc.getElementById('poem-result').textContent, '');
   assert.ok(doc.getElementById('poem-status').textContent.includes('was not found'));
+  assert.strictEqual(doc.getElementById('poem-status').getAttribute('title'), undefined);
 });
 
 test('403 explains the limited request', async () => {
@@ -257,6 +259,7 @@ test('clear empties the result', async () => {
   assert.strictEqual(doc.getElementById('poem-result').textContent, '');
   assert.ok(doc.getElementById('poem-status').textContent.includes('Cleared'));
   assert.strictEqual(doc.getElementById('poem-status').classList.set.has('is-success'), false);
+  assert.strictEqual(doc.getElementById('poem-status').getAttribute('title'), undefined);
 });
 
 test('form submit is prevented and runs the check', async () => {

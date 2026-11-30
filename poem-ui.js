@@ -120,6 +120,11 @@
         if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
           statusEl.classList.toggle('is-success', isSuccess === true);
         }
+        if (isSuccess === true) {
+          statusEl.setAttribute('title', 'Poem fetched successfully');
+        } else if (typeof statusEl.removeAttribute === 'function') {
+          statusEl.removeAttribute('title');
+        }
       }
     }
 
