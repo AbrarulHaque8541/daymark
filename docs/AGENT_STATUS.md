@@ -1,3 +1,7 @@
+- [Daymark engineering status — 20261201T000500Z (Cycle A: poem glance Copy button)](./CURRENT_STATUS_20261201T000500Z.md)
+
+- 2026-12-01 ~00:05Z Cycle A (Grok 4.7): added a quiet Copy button to the #poem-card that copies the rendered title/author/excerpt to the clipboard with honest status feedback and glass press feedback (accent #16705f). Button starts disabled, enables after a successful Check, disables on Clear or busy. Tests cover presence, enable/disable, successful copy, and unavailable-clipboard path. Physical device NOT TESTED.
+
 - [Daymark engineering status — 20261130T162506Z (keyless poem glance card, branch feat/poem-card-vibe-20261130)](./CURRENT_STATUS_20261130T162506Z.md)
 
 - [Daymark engineering status — 20261130T150400Z (Cycle B: Trivia glance press feedback)](./CURRENT_STATUS_20261130T150400Z.md)
