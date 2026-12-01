@@ -141,6 +141,7 @@
         return;
       }
       setBusy(true);
+      status('Checking…', false);
       try {
         const record = await api.fetchesDadJoke(fetchImpl);
         render(record);
@@ -198,21 +199,17 @@
 
     return {
       onCheck: onCheck,
-      onClear: onClear,
-      detach() {
-        setBusy(false);
-      }
+      onClear: onClear
     };
   }
 
-  const api = { attachDadJokeUi: attachDadJokeUi, ensureCard: ensureCard, CARD_ID: CARD_ID };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-
-  root.DaymarkDadJokeUi = api;
-
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const boot = () => api.attachDadJokeUi({});
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { attachDadJokeUi: attachDadJokeUi };
+  }
+  if (typeof window !== 'undefined') {
+    window.DaymarkDadJokeUi = { attachDadJokeUi: attachDadJokeUi };
+  }
+  if (root && root !== window) {
+    root.DaymarkDadJokeUi = { attachDadJokeUi: attachDadJokeUi };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
