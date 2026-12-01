@@ -1,5 +1,0 @@
-/* Glass press feedback for Cat Fact glance card (accent #16705f). */
-#catfact-check:active, #catfact-clear:active {
-  transform: scale(0.96);
-  background: rgba(22, 112, 95, 0.12);
-}
