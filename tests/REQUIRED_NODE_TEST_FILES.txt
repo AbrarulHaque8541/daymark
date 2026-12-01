@@ -44,6 +44,8 @@ tests/poem-logic.test.js
 tests/poem-ui.test.js
 tests/catfact-logic.test.js
 tests/catfact-ui.test.js
+tests/dad-joke-logic.test.js
+tests/dad-joke-ui.test.js
 tests/browser-address-logic.test.js
 tests/browser-address-ui.test.js
 tests/browser-data-logic.test.js
