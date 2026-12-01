@@ -308,3 +308,21 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
 }
+
+/* Dad joke glance result glass polish (accent #16705f). Subtle tinted background and soft edge so the joke text sits with the same professional depth as other glance content. Reduced-motion safe. */
+#dadjoke-result .feed-list-item {
+  background: rgba(226, 240, 235, 0.45);
+  border-left: 3px solid rgba(22, 112, 95, 0.35);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 4px 0;
+}
+@media (prefers-color-scheme: dark) {
+  #dadjoke-result .feed-list-item {
+    background: rgba(22, 112, 95, 0.12);
+    border-left-color: rgba(42, 143, 122, 0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dadjoke-result .feed-list-item { transition: none; }
+}
