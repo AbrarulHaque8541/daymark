@@ -23,3 +23,9 @@ description: "Daymark engineering status snapshot 20261202T161500Z — keyless P
 
 - Local npm test / check-v1-source.sh / run-core-tests.sh / Gradle: NOT RUN (no local toolchain in this environment; CI covers them on the exact head).
 - Browser/device interaction: NOT TESTED (no browser or device in this environment).
+
+## Addendum: styles.css restoration (same run)
+
+- DISCOVERY: main HEAD eba7af71aa ("fix(web): restore full styles.css with meal glass polish") shipped a 36-byte placeholder (PLACEHOLDER_TO_BE_REPLACED_WITH_FULL) instead of the stylesheet, and its parent 53ac31eb (Grok meal glass polish) had already replaced the verified 71445-byte stylesheet with a 21890-byte partial file (247 selectors lost).
+- FIX on this branch: styles.css rebuilt as the last verified-good full stylesheet from merge commit 11c74b3641 (71445 bytes, balanced braces, the exact bytes that were green on the #986 exact-head CI) plus the six intended meal-glass rules recovered from 53ac31eb (#meal-check:active/#meal-clear:active press, .icon-button:active, .feed-list-item, .feed-list img.feed-list-item, #meal-status.is-success).
+- Verified locally: 72129 bytes, braces balanced, press-feedback-css pins hold (.card:active =2, .task-row:active =2, .filter-button.is-pressed =2, .complete-button.is-pressed =2, .icon-button.is-pressed =2, no .is-busy::after, no @keyframes button-spin, prefers-reduced-motion override present), style-coverage: 119/119 index.html classes have CSS rules (0 missing).
