@@ -168,3 +168,5 @@ tests/zones-logic.test.js
 tests/zones-ui.test.js
 tests/index-script-integrity.test.js
 
+tests/numberfact-logic.test.js
+tests/numberfact-ui.test.js
