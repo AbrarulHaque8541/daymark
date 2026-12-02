@@ -1249,28 +1249,6 @@ h1 em { color: var(--accent); font-style: normal; font-weight: 500; }
   }
 }
 
-/* Busy/loading state for glance-card Check buttons (accent #16705f).
-   Reduced-motion safe; pairs with existing aria-busy / .is-busy toggles. */
-.button.is-busy {
-  opacity: 0.72;
-  cursor: progress;
-  pointer-events: none;
-}
-.button.is-busy::after {
-  content: "";
-  display: inline-block;
-  width: 0.7em;
-  height: 0.7em;
-  margin-left: 0.4em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: button-busy-spin 0.8s linear infinite;
-  vertical-align: -0.05em;
-}
-@keyframes button-busy-spin {
-  to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .button.is-busy::after { animation: none; border-right-color: currentColor; }
-}
+
+
+
