@@ -43,3 +43,12 @@ test('a busy button renders exactly one spinner, on the leading before layer', (
   assert.equal((motionCss.match(/@keyframes glance-spin/g) || []).length, 1,
     'exactly one busy-spinner keyframes definition is allowed');
 });
+
+test('recent glance cards have complete reduced-motion-safe success flashes', () => {
+  assert.match(css, /#meal-status\.is-success[\s\S]*?animation:\s*meal-success-flash/);
+  assert.match(css, /@keyframes meal-success-flash/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?#meal-status\.is-success\s*\{\s*animation:\s*none;/);
+  assert.match(css, /#pokedex-status\.is-success[\s\S]*?animation:\s*pokedex-success-flash/);
+  assert.match(css, /@keyframes pokedex-success-flash/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?#pokedex-status\.is-success\s*\{\s*animation:\s*none;/);
+});
