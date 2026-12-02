@@ -18,3 +18,9 @@ Issue #348 glance-card ladder -> new keyless meal idea glance card for the web p
 - Sandbox harness on exact authored bytes: PASS (13/13 logic + 18/18 UI).
 - Local npm test / check-v1-source.sh / run-core-tests.sh / Gradle: NOT RUN (no toolchain in this environment; CI covers them on the exact head).
 - Browser interaction / physical device: NOT TESTED.
+
+## Fix commit (same branch, stabilizes main)
+
+CI triage of PR #986: ubuntu shared-contracts FAILED, root cause NOT in the meal card. Cross-platform contract run #3220 on main HEAD 90a3009 (Grok "busy-state spinner" polish commit) already failed the same way: Grok added a trailing .button.is-busy::after spinner + @keyframes button-busy-spin + a reduced-motion override to styles.css, but tests/press-feedback-css.test.js pins the single-spinner invariant (styles-motion-efficiency.css already draws the busy spinner once on the leading ::before layer; the trailing ::after layer made every busy button render two spinners at once — the exact documented regression).
+
+Fix on this branch: removed ONLY the duplicate trailing-spinner block (comment + .button.is-busy::after rule + its keyframes + its reduced-motion override, 709 bytes) from styles.css. Everything else Grok added (dadjoke press scale, success flash, busy opacity/pointer-events) is kept. Verified in harness against all press-feedback-css / style invariants: balanced braces 667->? (rebalanced), .card:active=2, .task-row:active=2, all is-pressed counts=2, hover-before-active cascade, reduced-motion block, no .is-busy::after, dadjoke flash + press blocks intact. This restores main's last-green stylesheet semantics (a608114) plus Grok's additive dadjoke polish minus the duplicate spinner.
