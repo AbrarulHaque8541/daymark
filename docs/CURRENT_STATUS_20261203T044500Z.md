@@ -17,3 +17,7 @@ PR #988 restores styles.css to the exact bytes from CI-green head 86eca698 (PR #
 - Exact-head checks: validate PASS, build PASS, contracts ubuntu+windows PASS, debug-variants FAILED with "Verification of Gradle distribution failed!" (Gradle wrapper download verification — infra flake family, same class as #820/#943; zero Android files in this PR). Retriggered via this real docs commit per the established playbook.
 
 Local npm test / check-v1-source.sh / run-core-tests.sh / Gradle: NOT RUN (no local toolchain; CI covers on the exact head). Browser/device: NOT TESTED.
+
+## CI retrigger addendum (2026-12-03T05:35Z)
+
+Second debug-variants run failed identically: "Verification of Gradle distribution failed!" (gradle-8.13-bin.zip via mirrors.huaweicloud.com). Same infra class, zero Android files in this PR. Retriggering once more with this addendum. All other exact-head checks (validate, build, contracts ubuntu+windows) PASS.
