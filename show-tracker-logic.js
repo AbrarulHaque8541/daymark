@@ -29,7 +29,8 @@
     normalizesQuery: normalizeShowQuery,
     parsesShow: parseShow,
     classifiesError: classifyShowError,
-    fetchesShow: fetchShow
+    fetchesShow: fetchShow,
+    picksRandomShowName: pickRandomShowName
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -226,6 +227,30 @@
 
   function buildShowUrl(query) {
     return api.endpointBase + encodeURIComponent(query);
+  }
+
+  // Curated short list of well-known shows for the Random button. Offline,
+  // no network, fail-closed if the list is empty (it is not). Names are
+  // clean and under the query cap.
+  const RANDOM_SHOWS = [
+    'Planet Earth',
+    'The Office',
+    'Breaking Bad',
+    'Friends',
+    'Game of Thrones',
+    'Stranger Things',
+    'The Simpsons',
+    'Sherlock',
+    'Doctor Who',
+    'The Crown'
+  ];
+
+  function pickRandomShowName() {
+    if (!RANDOM_SHOWS.length) throw new Error('No random shows available.');
+    const index = Math.floor(Math.random() * RANDOM_SHOWS.length);
+    const name = RANDOM_SHOWS[index];
+    // Re-normalize to guarantee the same fail-closed rules as typed input.
+    return normalizeShowQuery(name);
   }
 
   async function fetchShow(query, fetch) {

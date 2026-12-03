@@ -204,3 +204,13 @@ test('a non-JSON body is reported as unreadable', async () => {
 test('missing fetch degrades with an honest message', async () => {
   await assert.rejects(() => logic.fetchesShow('Planet Earth', null), /unavailable in this environment/);
 });
+
+test("picksRandomShowName returns a clean curated name", () => {
+  const name = logic.picksRandomShowName();
+  assert.ok(typeof name === "string");
+  assert.ok(name.length > 0);
+  assert.ok(name.length <= logic.maxQueryChars);
+  // It must pass the same normalization as typed input
+  assert.strictEqual(logic.normalizesQuery(name), name);
+});
+

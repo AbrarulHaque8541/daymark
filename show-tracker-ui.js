@@ -58,6 +58,15 @@
     checkButton.setAttribute('aria-label', 'Look up the show');
     form.appendChild(checkButton);
 
+    const randomButton = doc.createElement('button');
+    randomButton.id = 'show-random';
+    randomButton.className = 'button button-quiet';
+    randomButton.setAttribute('type', 'button');
+    randomButton.textContent = 'Random';
+    randomButton.setAttribute('title', 'Look up a random popular show');
+    randomButton.setAttribute('aria-label', 'Look up a random popular show');
+    form.appendChild(randomButton);
+
     const clearButton = doc.createElement('button');
     clearButton.id = 'show-clear';
     clearButton.className = 'button button-quiet';
@@ -112,6 +121,7 @@
     const formEl = element('show-form');
     const inputEl = element('show-query');
     const buttonEl = element('show-check');
+    const randomEl = element('show-random');
     const clearEl = element('show-clear');
     const statusEl = element('show-status');
     const resultEl = element('show-result');
@@ -124,6 +134,10 @@
         buttonEl.disabled = isBusy;
         if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') buttonEl.classList.toggle('is-busy', isBusy);
         buttonEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+      }
+      if (randomEl) {
+        randomEl.disabled = isBusy;
+        if (randomEl.classList && typeof randomEl.classList.toggle === 'function') randomEl.classList.toggle('is-busy', isBusy);
       }
     }
 
@@ -219,9 +233,26 @@
       onClear();
     }
 
+    function onRandomClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      if (busy) return;
+      if (!api || typeof api.picksRandomShowName !== 'function') {
+        status('Random show is unavailable in this environment.');
+        return;
+      }
+      try {
+        const name = api.picksRandomShowName();
+        if (inputEl) inputEl.value = name;
+        onCheck();
+      } catch (error) {
+        status(error && error.message ? error.message : 'Could not pick a random show.');
+      }
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (buttonEl) buttonEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (randomEl) randomEl.addEventListener('click', onRandomClick);
 
     return {
       onCheck: onCheck,
