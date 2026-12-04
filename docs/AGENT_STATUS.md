@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261204T231500Z (Cycle A: Unit converter glass press + success flash)](./CURRENT_STATUS_20261204T231500Z.md)
+
 - [Daymark engineering status — 20261204T164800Z (fully offline unit converter glance card, branch feat/unit-convert-vibe-20261204)](./CURRENT_STATUS_20261204T164800Z.md)
 
 - [Daymark engineering status — 20261204T153000Z (Cycle B: Space weather Kp glass press + success flash)](./CURRENT_STATUS_20261204T153000Z.md)
@@ -246,4 +248,5 @@
 - Always include the verification timestamp, evidence links, exact commit/PR heads where relevant, and what was **not** tested.
 - Do not report “PASS”, “merged”, “published”, or “device verified” without evidence for the exact object.
 - [Daymark engineering status — 2026-11-17T08:40:00Z (Cycle B: launch press feedback)](./CURRENT_STATUS_20261117T084000Z.md)
+
 
