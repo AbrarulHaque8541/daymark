@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261204T051500Z (keyless space weather Kp glance card, branch feat/space-weather-card-vibe-20261204)](./CURRENT_STATUS_20261204T051500Z.md)
 - [Daymark engineering status — 20261203T170200Z (keyless show tracker glance card, branch feat/show-tracker-card-vibe-20261203)](./CURRENT_STATUS_20261203T170200Z.md)
 - [Daymark engineering status — 20261203T134812Z (CI health guard retrigger on main ba38a18)](./CURRENT_STATUS_20261203T134812Z.md)
 - [Daymark engineering status — 20261202T161500Z (keyless Pokedex species spotlight glance card, branch feat/pokedex-card-vibe-20261202)](./CURRENT_STATUS_20261202T161500Z.md)
