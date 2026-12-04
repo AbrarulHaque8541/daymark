@@ -259,6 +259,19 @@ test('clear empties the result', async () => {
   assert.ok(doc.getElementById('unit-status').textContent.includes('Cleared'));
 });
 
+test('swap exchanges the From and To units and clears a stale result', async () => {
+  const doc = makeDoc();
+  attach(doc);
+  doc.getElementById('unit-from').value = 'm';
+  doc.getElementById('unit-to').value = 'km';
+  doc.getElementById('unit-result').textContent = 'stale result';
+  await doc.getElementById('unit-swap').dispatch('click', {});
+  assert.strictEqual(doc.getElementById('unit-from').value, 'km');
+  assert.strictEqual(doc.getElementById('unit-to').value, 'm');
+  assert.strictEqual(doc.getElementById('unit-result').textContent, '');
+  assert.ok(doc.getElementById('unit-status').textContent.includes('Units swapped'));
+});
+
 test('missing unit API degrades with an honest message', () => {
   const doc = makeDoc();
   const outcome = attach(doc, { unitApi: null });
