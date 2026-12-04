@@ -297,12 +297,14 @@
 
 /* Unit converter glance card press feedback (glass accent #16705f, matching other glance controls). */
 #unit-convert:active,
+#unit-swap:active,
 #unit-clear:active {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
   #unit-convert:active,
+  #unit-swap:active,
   #unit-clear:active {
     transform: none;
   }
