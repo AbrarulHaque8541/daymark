@@ -172,6 +172,9 @@
       if (buttonEl) {
         if (buttonEl.setAttribute) buttonEl.setAttribute('aria-busy', next ? 'true' : 'false');
         if (buttonEl.disabled !== undefined) buttonEl.disabled = next;
+        if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') {
+          buttonEl.classList.toggle('is-busy', next);
+        }
       }
       if (next && statusEl && message) statusEl.textContent = message;
     }
