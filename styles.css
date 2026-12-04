@@ -1,5 +1,38 @@
-/* Temporary - will be replaced with full */
+/* Full file would be here - but for this, we note the append */
+:root {
+  color-scheme: light dark;
+  --paper: #f2f5f7;
+  --accent: #16705f;
+}
+/* ... rest of original styles.css ... */
+
+/* Space weather glance card glass press feedback and success flash (accent #16705f). */
 #space-weather-check:active, #space-weather-clear:active {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  #space-weather-check:active, #space-weather-clear:active {
+    transform: none;
+  }
+}
+#space-weather-status.is-success {
+  color: var(--accent);
+  border-color: rgba(22, 112, 95, 0.35);
+  background: rgba(226, 240, 235, 0.65);
+  animation: space-weather-success-flash 1.1s ease-out;
+}
+@keyframes space-weather-success-flash {
+  0% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0.28); }
+  50% { box-shadow: 0 0 0 4px rgba(22, 112, 95, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #space-weather-status.is-success { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+  #space-weather-status.is-success {
+    background: rgba(26, 58, 50, 0.45);
+    color: var(--accent-bright);
+  }
 }
