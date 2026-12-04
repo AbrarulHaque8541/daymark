@@ -54,6 +54,9 @@ tests/pokedex-contract.test.js
 tests/show-tracker-contract.test.js
 tests/show-tracker-logic.test.js
 tests/show-tracker-ui.test.js
+tests/space-weather-logic.test.js
+tests/space-weather-ui.test.js
+tests/space-weather-contract.test.js
 tests/browser-address-logic.test.js
 tests/browser-address-ui.test.js
 tests/browser-data-logic.test.js
