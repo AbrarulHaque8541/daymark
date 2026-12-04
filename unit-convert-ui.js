@@ -88,6 +88,13 @@
     button.textContent = 'Convert';
     buttonRow.appendChild(button);
 
+    var swap = doc.createElement('button');
+    swap.id = 'unit-swap';
+    swap.type = 'button';
+    swap.className = 'button button-quiet';
+    swap.textContent = 'Swap units';
+    buttonRow.appendChild(swap);
+
     var clear = doc.createElement('button');
     clear.id = 'unit-clear';
     clear.type = 'button';
@@ -148,6 +155,7 @@
     var fromEl = doc.getElementById('unit-from');
     var toEl = doc.getElementById('unit-to');
     var buttonEl = doc.getElementById('unit-convert');
+    var swapEl = doc.getElementById('unit-swap');
     var clearEl = doc.getElementById('unit-clear');
     var resultEl = doc.getElementById('unit-result');
     var statusEl = doc.getElementById('unit-status');
@@ -285,6 +293,18 @@
       status('Cleared. Pick units and tap Convert.', false);
     }
 
+    function onSwap(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      if (busy) return;
+      if (!fromEl || !toEl) return;
+      var fromVal = typeof fromEl.value === 'string' ? fromEl.value : '';
+      var toVal = typeof toEl.value === 'string' ? toEl.value : '';
+      fromEl.value = toVal;
+      toEl.value = fromVal;
+      clearResult();
+      status('Units swapped. Tap Convert to update the result.', false);
+    }
+
     function onSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       onConvert();
@@ -302,6 +322,7 @@
 
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (buttonEl) buttonEl.addEventListener('click', onSubmit);
+    if (swapEl) swapEl.addEventListener('click', onSwap);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
     if (categoryEl && categoryEl.addEventListener) categoryEl.addEventListener('change', onCategoryChange);
 
@@ -311,6 +332,7 @@
     return {
       onConvert: onConvert,
       onClear: onClear,
+      onSwap: onSwap,
       refreshUnits: refreshUnits,
       detach: function () {
         setBusy(false);
