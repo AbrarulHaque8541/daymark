@@ -326,6 +326,12 @@
 @media (prefers-reduced-motion: reduce) {
   #unit-status.is-success { animation: none; }
 }
+@media (prefers-color-scheme: dark) {
+  #unit-status.is-success {
+    color: #6fae9b;
+    background: rgba(22, 112, 95, 0.22);
+  }
+}
 
 /* 2026-11-20 battery + render pass (Vibe): give every glance card its own layout
    and paint boundary and skip rendering offscreen cards, so one card's DOM update
