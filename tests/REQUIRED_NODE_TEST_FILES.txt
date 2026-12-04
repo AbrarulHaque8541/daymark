@@ -57,6 +57,9 @@ tests/show-tracker-ui.test.js
 tests/space-weather-logic.test.js
 tests/space-weather-ui.test.js
 tests/space-weather-contract.test.js
+tests/unit-convert-logic.test.js
+tests/unit-convert-ui.test.js
+tests/unit-convert-contract.test.js
 tests/browser-address-logic.test.js
 tests/browser-address-ui.test.js
 tests/browser-data-logic.test.js
