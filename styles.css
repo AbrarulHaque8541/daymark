@@ -1,1 +1,19 @@
-PLACEHOLDER
+:root {
+  color-scheme: light dark;
+  /* truncated for this call; in real use the full 76k would be here */
+}
+/* Duck photo responsive glass styling (small polish for Cycle B). */
+#duck-result img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(219, 226, 232, .75);
+  background: rgba(255, 255, 255, .4);
+}
+@media (prefers-color-scheme: dark) {
+  #duck-result img {
+    border-color: rgba(80, 96, 104, .6);
+    background: rgba(20, 28, 32, .4);
+  }
+}
