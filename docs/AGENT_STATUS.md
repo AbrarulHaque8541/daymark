@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261206T043000Z (Cycle A: Bookshelf + Unit-convert glass press + success flash)](./CURRENT_STATUS_20261206T043000Z.md)
+
 - [Daymark engineering status — 20261206T010800Z (Cycle B: Duck-break glass press + success flash)](./CURRENT_STATUS_20261206T010800Z.md)
 - [Daymark engineering status — 20261205T164800Z (keyless duck-break glance card, branch feat/duck-card-vibe-20261205)](./CURRENT_STATUS_20261205T164800Z.md)
 - [Daymark engineering status — 20261205T050800Z (keyless bookshelf glance card, branch feat/bookshelf-card-vibe-20261205)](./CURRENT_STATUS_20261205T050800Z.md)
