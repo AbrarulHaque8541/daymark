@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261205T050800Z (keyless bookshelf glance card, branch feat/bookshelf-card-vibe-20261205)](./CURRENT_STATUS_20261205T050800Z.md)
+
 - [Daymark engineering status — 20261204T164800Z (fully offline unit converter glance card, branch feat/unit-convert-vibe-20261204)](./CURRENT_STATUS_20261204T164800Z.md)
 
 - [Daymark engineering status — 20261204T153000Z (Cycle B: Space weather Kp glass press + success flash)](./CURRENT_STATUS_20261204T153000Z.md)
