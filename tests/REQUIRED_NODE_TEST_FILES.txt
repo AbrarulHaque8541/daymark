@@ -66,6 +66,9 @@ tests/bookshelf-ui.test.js
 tests/duck-contract.test.js
 tests/duck-logic.test.js
 tests/duck-ui.test.js
+tests/chuck-logic.test.js
+tests/chuck-ui.test.js
+tests/chuck-contract.test.js
 tests/browser-address-logic.test.js
 tests/browser-address-ui.test.js
 tests/browser-data-logic.test.js
@@ -182,4 +185,3 @@ tests/xkcd-ui.test.js
 tests/zones-logic.test.js
 tests/zones-ui.test.js
 tests/index-script-integrity.test.js
-
