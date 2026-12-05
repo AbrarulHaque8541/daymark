@@ -365,3 +365,16 @@
 @media (prefers-reduced-motion: reduce) {
   .skip-link { transition: none; }
 }
+
+/* Duck-break glance card press feedback (glass accent #16705f, matching other glance controls). */
+#duck-check:active,
+#duck-clear:active {
+  transform: scale(0.96);
+  background: rgba(22, 112, 95, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  #duck-check:active,
+  #duck-clear:active {
+    transform: none;
+  }
+}
