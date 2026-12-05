@@ -9,6 +9,7 @@
   // There are no timers and no polling in this card: it acts only when the
   // user taps Check, so it costs zero battery while idle. The photo loads
   // lazily and never leaks a referrer to the image host.
+  // Image load failures replace the photo with a short accessible note.
 
   var CARD_ID = 'duck-card';
 
@@ -93,9 +94,6 @@
     if (!doc && typeof document !== 'undefined') doc = document;
     if (!doc) throw new Error('attachDuckUi requires a document.');
     var win = settings.window || root;
-    // An explicitly provided duckApi always wins, even when it is null:
-    // callers must be able to test the unavailable-module path even when the
-    // shared global fallback (root.DaymarkDuck) was loaded earlier.
     var api = Object.prototype.hasOwnProperty.call(settings, 'duckApi')
       ? settings.duckApi
       : ((win && win.DaymarkDuck) || root.DaymarkDuck || null);
@@ -188,6 +186,15 @@
         image.setAttribute('loading', 'lazy');
         image.setAttribute('referrerpolicy', 'no-referrer');
         image.setAttribute('rel', 'noopener noreferrer');
+        image.addEventListener('error', function () {
+          if (photoLine && photoLine.parentNode) {
+            var note = doc.createElement('span');
+            note.textContent = 'Photo could not be displayed.';
+            note.setAttribute('role', 'note');
+            photoLine.textContent = '';
+            photoLine.appendChild(note);
+          }
+        });
         photoLine.appendChild(image);
         resultEl.appendChild(photoLine);
       }
