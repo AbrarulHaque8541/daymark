@@ -1,46 +1,38 @@
-name: Name stats debug capture
+name: Name stats debug artifact
 
 on:
   pull_request:
     branches: ["main"]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: name-stats-debug-${{ github.ref }}
+  group: name-stats-debug2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  repro-capture:
-    name: Name stats debug capture
+  repro-artifact:
+    name: Name stats debug artifact
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Decide whether to run
-        id: gate
-        run: echo "run=$(test -f debug-output.txt && echo no || echo yes)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        if: steps.gate.outputs.run == 'yes'
         with:
           node-version: "22"
       - name: Install pinned root Node test dependencies
-        if: steps.gate.outputs.run == 'yes'
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run the test, commit the output back
-        if: steps.gate.outputs.run == 'yes'
+      - name: Run the test and always upload the output
         run: |
-          set +e
-          node --test --test-concurrency=1 tests/name-stats-ui.test.js > debug-output.txt 2>&1
-          status=$?
-          set -e
-          echo "exit status: $status" >> debug-output.txt
-          git config user.email "agent@example.com"
-          git config user.name "debug-capture-bot"
-          git add debug-output.txt
-          git commit -m "chore(debug): capture name-stats-ui test output"
-          git push origin HEAD:"${GITHUB_HEAD_REF}"
-          exit "$status"
+          node --test --test-concurrency=1 tests/name-stats-ui.test.js > debug-output.txt 2>&1 || true
+          wc -c debug-output.txt
+      - name: Upload the debug output
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: name-stats-debug-output
+          path: debug-output.txt
+          retention-days: 1
