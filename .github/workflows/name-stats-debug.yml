@@ -1,40 +1,46 @@
-name: Name stats debug summary
+name: Name stats debug capture
 
 on:
   pull_request:
     branches: ["main"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: name-stats-debug-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  repro-summary:
-    name: Name stats debug summary
+  repro-capture:
+    name: Name stats debug capture
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Decide whether to run
+        id: gate
+        run: echo "run=$(test -f debug-output.txt && echo no || echo yes)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        if: steps.gate.outputs.run == 'yes'
         with:
           node-version: "22"
       - name: Install pinned root Node test dependencies
+        if: steps.gate.outputs.run == 'yes'
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run the name stats ui test file and publish its output to the step summary
+      - name: Run the test, commit the output back
+        if: steps.gate.outputs.run == 'yes'
         run: |
           set +e
           node --test --test-concurrency=1 tests/name-stats-ui.test.js > debug-output.txt 2>&1
           status=$?
           set -e
-          {
-            echo "exit status: $status"
-            echo '```'
-            tail -c 6000 debug-output.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "exit status: $status" >> debug-output.txt
+          git config user.email "agent@example.com"
+          git config user.name "debug-capture-bot"
+          git add debug-output.txt
+          git commit -m "chore(debug): capture name-stats-ui test output"
+          git push origin HEAD:"${GITHUB_HEAD_REF}"
           exit "$status"
