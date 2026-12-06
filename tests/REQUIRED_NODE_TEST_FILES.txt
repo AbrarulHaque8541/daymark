@@ -148,6 +148,9 @@ tests/prayer-times-ui.test.js
 tests/quote-logic.test.js
 tests/quote-ui.test.js
 tests/node-test-registration-guard.test.js
+tests/art-logic.test.js
+tests/art-ui.test.js
+tests/art-contract.test.js
 tests/press-feedback-css.test.js
 tests/product-language-contract.test.js
 tests/reduced-motion.test.js
