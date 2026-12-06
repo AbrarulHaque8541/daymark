@@ -277,17 +277,29 @@ test('attachNameStatsUi: Clear empties the result and explains itself', async ()
 
 test('attachNameStatsUi: the check button is disabled while busy', async () => {
   const made = makeDoc([]);
-  let release = null;
-  const gate = new Promise((resolve) => { release = resolve; });
   const slow = stubApi();
-  slow.fetchesNameStats = () => gate.then(() => logic.parsesNameStats({ name: 'arun', count: 1, age: 41 }));
+  let calls = 0;
+  slow.fetchesNameStats = async () => {
+    calls += 1;
+    await Promise.resolve();
+    return logic.parsesNameStats({ name: 'arun', count: 1, age: 41 });
+  };
   const handle = ui.attachNameStatsUi(makeEnv(made.doc, { api: slow, fetch: () => Promise.resolve({ ok: true }) }));
   made.byId['name-stats-name'].value = 'Arun';
   const pending = handle.onCheck();
   assert.strictEqual(made.byId['name-check'].disabled, true, 'the check button must be disabled while busy');
-  release();
   await pending;
-  assert.strictEqual(made.byId['name-check'].disabled, false);
+  assert.strictEqual(made.byId['name-check'].disabled, false, 'the check button must be re-enabled after the lookup');
+  assert.strictEqual(calls, 1);
+});
+
+test('attachNameStatsUi: truncation is disclosed in the card', async () => {
+  const made = makeDoc([]);
+  const handle = ui.attachNameStatsUi(makeEnv(made.doc, { payload: '{"name":"' + 'n'.repeat(80) + '","count":1,"age":30}' }));
+  made.byId['name-stats-name'].value = 'nnnn';
+  await handle.onCheck();
+  const texts = made.byId['name-result'].children.map((c) => c.textContent).join(' | ');
+  assert.ok(texts.indexOf('shortened to fit') !== -1);
 });
 
 test('the card source stays clean: no timers, no storage, no saved state', () => {
