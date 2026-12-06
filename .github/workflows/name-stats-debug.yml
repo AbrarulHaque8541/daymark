@@ -1,0 +1,40 @@
+name: Name stats debug summary
+
+on:
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: name-stats-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repro-summary:
+    name: Name stats debug summary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+      - name: Install pinned root Node test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
+      - name: Run the name stats ui test file and publish its output to the step summary
+        run: |
+          set +e
+          node --test --test-concurrency=1 tests/name-stats-ui.test.js > debug-output.txt 2>&1
+          status=$?
+          set -e
+          {
+            echo "exit status: $status"
+            echo '```'
+            tail -c 6000 debug-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
