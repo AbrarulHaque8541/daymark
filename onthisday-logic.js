@@ -1,246 +1,272 @@
 (function (root) {
   'use strict';
 
-  // Keyless "On this day" history glance for the Daymark web prototype,
-  // powered by the free public Wikimedia Feed API (api.wikimedia.org, no API
-  // key, no account, no maintainer backend). Mirrors the releases-logic.js
-  // module style: pure functions, no DOM, no storage, so it can be
-  // unit-tested directly and loaded in the browser as window.DaymarkOnThisDay.
-  // The request is HTTPS-only, timeout-guarded and read through the shared
-  // bounded response reader.
+  // Keyless on-this-day history glance card for the Daymark web prototype,
+  // powered by the public English Wikipedia REST "selected events" feed
+  // (https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/MM-DD, no
+  // API key, no account, no maintainer backend). Stateless like the
+  // space-weather card: no DOM, no storage, so it is directly unit-testable.
+  // One check reads the curated historical highlights for one calendar date
+  // and lists up to five of them. Everything the API returns is validated
+  // fail-closed; a dirty event is rejected outright instead of shown.
 
-  const responseBodyApi = root.DaymarkResponseBody
-    || (typeof require === 'function' ? require('./response-body-logic.js') : null);
+  const api = {
+    mechanism: 'bounded fetch',
+    endpointUrl: 'https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/',
+    maxPayloadBytes: 256 * 1024,
+    maxEntries: 100,
+    renderedEvents: 5,
+    maxTextChars: 400,
+    maxTitleChars: 120,
+    maxLinkChars: 300,
+    minYear: -3000,
+    maxYear: 2100,
+    normalizesDate: normalizeDate,
+    describesYear: describeYear,
+    parsesSelected: parseSelected,
+    classifiesError: classifyError,
+    fetchesOnThisDay: fetchOnThisDay
+  };
 
-  const MAX_MONTH = 12;
-  const MAX_DAY = 31;
-  const MAX_EVENTS = 6;
-  const MAX_TEXT_CHARS = 400;
-  const MAX_PAGES_PER_EVENT = 3;
-  const MAX_URL_CHARS = 300;
-  const MAX_JSON_BYTES = 256 * 1024;
-  const MAX_JSON_CHARS = MAX_JSON_BYTES;
-  const DEFAULT_TIMEOUT_MS = 10000;
-  const FEED_ENDPOINT = 'https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/selected';
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
-  function hasControlCharacter(value) {
-    for (let index = 0; index < value.length; index += 1) {
-      const code = value.charCodeAt(index);
-      if (code < 32 || code === 127) return true;
+  root.DaymarkOnThisDay = api;
+
+  const monthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  function isDigitCode(code) {
+    return code >= 48 && code <= 57;
+  }
+
+  function hasBadControlChars(text) {
+    if (typeof text !== 'string') return true;
+    for (let i = 0; i < text.length; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code < 32 && code !== 9 && code !== 10 && code !== 13) return true;
     }
     return false;
   }
 
-  // Accepts numbers, numeric strings, or an "MM-DD"/"MM/DD" string. Anything
-  // outside a real calendar month/day range is rejected fail-closed.
-  function normalizeDateParts(month, day) {
-    let m = month;
-    let d = day;
-    if (typeof month === 'string' && day === undefined) {
-      const parts = month.trim().split(/[-\/]/);
-      if (parts.length !== 2) return null;
-      m = parts[0];
-      d = parts[1];
+  function truncateText(text, maxChars) {
+    if (typeof text !== 'string' || !text) return { text: '', truncated: false };
+    if (text.length <= maxChars) return { text: text, truncated: false };
+    return { text: text.slice(0, maxChars) + '...', truncated: true };
+  }
+
+  function malformed() {
+    return new Error('The Wikipedia response was malformed.');
+  }
+
+  // Accepts an optional MM-DD string. Empty input resolves to today from the
+  // injectable clock. Junk input is refused BEFORE any fetch is attempted.
+  // February 29 is accepted on purpose: the feed serves it on leap days.
+  function normalizeDate(input, now) {
+    if (input === null || input === undefined || (typeof input === 'string' && !input.trim())) {
+      const iso = typeof now === 'function' ? now() : new Date().toISOString();
+      if (typeof iso !== 'string' || iso.length < 10) {
+        throw new Error('The date could not be determined on this device.');
+      }
+      const today = iso.slice(5, 10);
+      if (today.length !== 5 || !isDigitCode(today.charCodeAt(0)) || !isDigitCode(today.charCodeAt(1))
+        || today.charCodeAt(2) !== 45 || !isDigitCode(today.charCodeAt(3)) || !isDigitCode(today.charCodeAt(4))) {
+        throw new Error('The date could not be determined on this device.');
+      }
+      return { date: today, defaulted: true };
     }
-    const monthNum = Number(m);
-    const dayNum = Number(d);
-    if (!Number.isInteger(monthNum) || !Number.isInteger(dayNum)) return null;
-    if (monthNum < 1 || monthNum > MAX_MONTH) return null;
-    if (dayNum < 1 || dayNum > MAX_DAY) return null;
-    const pad = (value) => (value < 10 ? '0' + value : String(value));
-    return { month: monthNum, day: dayNum, padded: pad(monthNum) + '/' + pad(dayNum) };
-  }
-
-  function datePartsFromIso(iso) {
-    if (typeof iso !== 'string') return null;
-    const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (!match) return null;
-    return normalizeDateParts(Number(match[2]), Number(match[3]));
-  }
-
-  function buildOnThisDayUrl(month, day) {
-    const parsed = normalizeDateParts(month, day);
-    if (!parsed) throw new Error('Enter a real calendar date (month 1-12, day 1-31).');
-    return FEED_ENDPOINT + '/' + parsed.padded;
-  }
-
-  function cleanText(value, maxChars) {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.replace(/\s+/g, ' ').trim();
-    if (!trimmed) return null;
-    if (hasControlCharacter(trimmed)) return null;
-    return trimmed.slice(0, maxChars);
-  }
-
-  function pageUrlFrom(entry) {
-    if (!entry || typeof entry !== 'object') return null;
-    const urls = entry.content_urls;
-    const desktop = urls && typeof urls === 'object' ? urls.desktop : null;
-    const url = desktop && typeof desktop === 'object' ? desktop.page : null;
-    if (typeof url !== 'string' || !url) return null;
-    if (url.length > MAX_URL_CHARS) return null;
-    if (url.indexOf('https://') !== 0) return null;
-    if (hasControlCharacter(url)) return null;
-    return url;
-  }
-
-  // The feed returns one selected event per year under "selected". Each event
-  // carries plain text, a year and related encyclopedia pages. Malformed
-  // entries are skipped, never guessed.
-  function parseEvents(payload) {
-    if (!payload || typeof payload !== 'object') {
-      throw new Error('The history feed response is malformed.');
+    if (typeof input !== 'string') throw new Error('Enter the date as MM-DD, for example 12-06.');
+    const value = input.trim();
+    if (value.length !== 5) throw new Error('Enter the date as MM-DD, for example 12-06.');
+    for (let i = 0; i < 5; i += 1) {
+      const code = value.charCodeAt(i);
+      if (i === 2) {
+        if (code !== 45) throw new Error('Enter the date as MM-DD, for example 12-06.');
+      } else if (!isDigitCode(code)) {
+        throw new Error('Enter the date as MM-DD, for example 12-06.');
+      }
     }
-    if (!Array.isArray(payload.selected)) {
-      throw new Error('The history feed response is malformed.');
+    const month = Number(value.slice(0, 2));
+    const day = Number(value.slice(3, 5));
+    if (month < 1 || month > 12) throw new Error('Enter a month between 01 and 12.');
+    if (day < 1 || day > monthDays[month - 1]) {
+      throw new Error('Day ' + value.slice(3, 5) + ' does not exist in month ' + value.slice(0, 2) + '.');
     }
-    const events = [];
-    for (const entry of payload.selected) {
-      if (!entry || typeof entry !== 'object') continue;
-      const text = cleanText(entry.text, MAX_TEXT_CHARS);
-      if (!text) continue;
-      const year = Number(entry.year);
-      if (!Number.isInteger(year)) continue;
-      const pages = [];
-      if (Array.isArray(entry.pages)) {
-        for (const page of entry.pages) {
-          if (pages.length >= MAX_PAGES_PER_EVENT) break;
-          const url = pageUrlFrom(page);
-          if (url) pages.push(url);
+    return { date: value, defaulted: false };
+  }
+
+  function describeYear(year) {
+    if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) {
+      throw malformed();
+    }
+    if (year < 0) return String(-year) + ' BCE';
+    return String(year);
+  }
+
+  function parsePage(page) {
+    if (!page || typeof page !== 'object' || Array.isArray(page)) throw malformed();
+    let title = null;
+    const candidates = [];
+    if (page.titles && typeof page.titles === 'object' && typeof page.titles.normalized === 'string') {
+      candidates.push(page.titles.normalized);
+    }
+    if (typeof page.title === 'string') candidates.push(page.title);
+    for (let i = 0; i < candidates.length; i += 1) {
+      const raw = candidates[i];
+      if (raw && raw.trim() && !hasBadControlChars(raw)) {
+        title = truncateText(raw.trim(), api.maxTitleChars);
+        break;
+      }
+    }
+    let link = null;
+    let linkTruncated = false;
+    if (page.content_urls !== null && page.content_urls !== undefined) {
+      if (typeof page.content_urls !== 'object') throw malformed();
+      const desktop = page.content_urls.desktop;
+      if (desktop !== null && desktop !== undefined) {
+        if (typeof desktop !== 'object') throw malformed();
+        const url = desktop.page;
+        if (url !== null && url !== undefined) {
+          if (typeof url !== 'string' || url.indexOf('https://en.wikipedia.org/wiki/') !== 0) {
+            throw malformed();
+          }
+          const truncated = truncateText(url, api.maxLinkChars);
+          link = truncated.text;
+          linkTruncated = truncated.truncated;
         }
       }
-      events.push({
-        year: year,
-        text: text,
-        textTruncated: typeof entry.text === 'string' && entry.text.replace(/\s+/g, ' ').trim().length > MAX_TEXT_CHARS,
-        pages: pages,
-        pagesTruncated: Array.isArray(entry.pages) && entry.pages.length > pages.length
-      });
-      if (events.length >= MAX_EVENTS) break;
     }
-    if (!events.length) {
-      throw new Error('No readable "On this day" events came back for that date.');
-    }
-    return events;
+    return {
+      title: title ? title.text : null,
+      titleTruncated: title ? title.truncated : false,
+      link: link,
+      linkTruncated: linkTruncated
+    };
   }
 
-  // Plain words for the failures a keyless Wikimedia call can hit. The Feed
-  // API is free without a key but rate-limited, so 403 must be explained,
-  // not hidden.
-  function classifyOnThisDayError(error) {
-    const message = error && error.message ? String(error.message) : '';
-    if (message.indexOf('HTTP 403') !== -1) {
-      return 'Wikimedia limited this request (the free feed is rate-limited). Try again in a moment.';
+  function parseEvent(entry) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw malformed();
+    const rawText = entry.text;
+    if (typeof rawText !== 'string' || !rawText.trim() || hasBadControlChars(rawText)) throw malformed();
+    const text = truncateText(rawText.trim(), api.maxTextChars);
+    if (typeof entry.year !== 'number' || !isFinite(entry.year) || Math.floor(entry.year) !== entry.year
+      || entry.year < api.minYear || entry.year > api.maxYear) {
+      throw malformed();
     }
-    if (message.indexOf('HTTP 404') !== -1) {
-      return 'No "On this day" feed exists for that date. Check the month and day.';
+    const yearLabel = describeYear(entry.year);
+    let info = { title: null, titleTruncated: false, link: null, linkTruncated: false };
+    if (entry.pages !== null && entry.pages !== undefined) {
+      if (!Array.isArray(entry.pages)) throw malformed();
+      for (let i = 0; i < entry.pages.length; i += 1) {
+        const candidate = parsePage(entry.pages[i]);
+        if (candidate.title || candidate.link) { info = candidate; break; }
+      }
+    }
+    return {
+      year: entry.year,
+      yearLabel: yearLabel,
+      text: text.text,
+      textTruncated: text.truncated,
+      title: info.title,
+      titleTruncated: info.titleTruncated,
+      link: info.link,
+      linkTruncated: info.linkTruncated
+    };
+  }
+
+  // The selected feed is an envelope { selected: [event, ...] }. Every event
+  // must carry a clean text and a plausible integer year or the whole
+  // response is rejected: a silently wrong history card is worse than an
+  // honest error. At most renderedEvents highlights are shown.
+  function parseSelected(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw malformed();
+    const selected = payload.selected;
+    if (!Array.isArray(selected) || selected.length === 0) throw malformed();
+    if (selected.length > api.maxEntries) throw malformed();
+    const events = [];
+    for (let i = 0; i < selected.length; i += 1) {
+      events.push(parseEvent(selected[i]));
+    }
+    return { events: events.slice(0, api.renderedEvents), count: events.length };
+  }
+
+  function classifyError(error) {
+    const message = error && error.message ? String(error.message) : '';
+    if (message.indexOf('HTTP 403') !== -1 || message.indexOf('HTTP 429') !== -1) {
+      return 'The public Wikipedia feed limited this request. Try again in a moment.';
     }
     if (message.indexOf('HTTP 4') === 0) {
-      return 'Wikimedia rejected the request (' + message + '). Check the date.';
+      return 'The Wikipedia feed rejected the request (' + message + ')';
     }
     if (message.indexOf('HTTP 5') === 0) {
-      return 'Wikimedia had a server problem (' + message + '). Try again in a moment.';
+      return 'The Wikipedia feed had a server problem. Try again in a moment.';
     }
     if (message.indexOf('timed out') !== -1) {
       return 'The request timed out. Check your connection and try again.';
     }
+    if (message.indexOf('malformed') !== -1) {
+      return 'The Wikipedia response could not be read. Try again in a moment.';
+    }
+    if (message.indexOf('too large') !== -1) {
+      return 'The Wikipedia response was too large to read safely. Try again later.';
+    }
+    if (message.indexOf('unavailable in this environment') !== -1) {
+      return 'The on-this-day glance is unavailable in this environment.';
+    }
     return null;
   }
 
-  async function fetchJson(url, fetchImpl, timeoutMs) {
-    if (typeof fetchImpl !== 'function') throw new Error('fetch unavailable');
-    const duration = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
-    let timedOut = false;
-    let activeReader = null;
-    const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
-    let timer = null;
-    const timeout = new Promise((resolve, reject) => {
-      timer = root.setTimeout(() => {
-        timedOut = true;
-        if (controller) controller.abort();
-        if (activeReader && typeof activeReader.cancel === 'function') {
-          try {
-            const cancellation = activeReader.cancel();
-            if (cancellation && typeof cancellation.catch === 'function') cancellation.catch(() => {});
-          } catch (error) { /* cancellation is best-effort */ }
-        }
-        reject(new Error('The history request timed out.'));
-      }, duration);
-    });
-    const request = (async () => {
-      const response = await fetchImpl(url, {
-        signal: controller ? controller.signal : undefined,
-        cache: 'no-store',
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        redirect: 'error',
-        headers: { 'Accept': 'application/json', 'Api-User-Agent': 'DaymarkWebPrototype/1.0 (offline-first task prototype)' }
-      });
-      if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'unknown'));
-      if (!responseBodyApi || typeof responseBodyApi.readBoundedText !== 'function') {
-        throw new Error('The bounded response reader is unavailable.');
-      }
-      const text = await responseBodyApi.readBoundedText(response, {
-        maxBytes: MAX_JSON_BYTES,
-        maxChars: MAX_JSON_CHARS,
-        tooLargeMessage: 'The history response was too large to read safely.',
-        malformedMessage: 'The history response was malformed.',
-        streamRequiredMessage: 'This browser cannot read history responses with the required size limit.',
-        timeoutMessage: 'The history request timed out.',
-        controller: controller,
-        isTimedOut: () => timedOut,
-        onReader: (reader) => { activeReader = reader; }
-      });
-      if (timedOut) throw new Error('The history request timed out.');
-      try {
-        return JSON.parse(text);
-      } catch (error) {
-        throw new Error('The history response was malformed.');
-      }
-    })();
+  function buildRequestInit() {
+    return { cache: 'no-store' };
+  }
+
+  async function fetchOnThisDay(fetch, dateInput, now) {
+    if (typeof fetch !== 'function') throw new Error('fetch is unavailable in this environment.');
+    const date = normalizeDate(dateInput, now);
+    const url = api.endpointUrl + date.date;
+    let response = null;
     try {
-      return await Promise.race([request, timeout]);
+      response = await fetch(url, buildRequestInit());
+      if (!response || typeof response !== 'object') {
+        throw new Error('The Wikipedia request returned no response.');
+      }
+      if (!response.ok) throw new Error('HTTP ' + String(response.status));
+      const responseBodyModule = (typeof require === 'function')
+        ? require('./response-body-logic.js')
+        : (root.DaymarkResponseBody || null);
+      const readBoundedText = responseBodyModule && typeof responseBodyModule.readBoundedText === 'function'
+        ? responseBodyModule.readBoundedText
+        : null;
+      if (!readBoundedText) throw new Error('The Wikipedia response could not be read.');
+      const text = await readBoundedText(response, {
+        maxBytes: api.maxPayloadBytes,
+        tooLargeMessage: 'The Wikipedia response was too large to read safely. Try again later.',
+        malformedMessage: 'The Wikipedia response was malformed.',
+        timeoutMessage: 'The Wikipedia request timed out.',
+        streamRequiredMessage: 'The Wikipedia response could not be read.'
+      });
+      let payload;
+      try { payload = JSON.parse(text); } catch (error) {
+        throw malformed();
+      }
+      const parsed = parseSelected(payload);
+      parsed.date = date.date;
+      parsed.defaulted = date.defaulted;
+      parsed.requestedUrl = url;
+      return parsed;
+    } catch (error) {
+      const friendly = classifyError(error);
+      if (friendly === null) throw error;
+      const typed = new Error(friendly);
+      typed.originalMessage = error && error.message ? String(error.message) : '';
+      throw typed;
     } finally {
-      if (timer !== null) root.clearTimeout(timer);
+      if (response && response.body && typeof response.body.cancel === 'function') {
+        try {
+          const cancellation = response.body.cancel();
+          if (cancellation && typeof cancellation.catch === 'function') cancellation.catch(() => {});
+        } catch (error) {
+          // the caller already has its answer; the stream cleanup is best-effort
+        }
+      }
     }
   }
-
-  // Stateless: fetches the feed for one date and returns a plain record.
-  // Nothing is cached or saved anywhere.
-  async function fetchOnThisDay(fetchImpl, options) {
-    if (typeof fetchImpl !== 'function') throw new Error('fetch unavailable');
-    const opts = options || {};
-    const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
-    const now = typeof opts.now === 'function' ? opts.now : () => new Date().toISOString();
-    const iso = typeof opts.now === 'function' ? opts.now() : now();
-    const parts = opts.month !== undefined || opts.day !== undefined
-      ? normalizeDateParts(opts.month, opts.day)
-      : datePartsFromIso(iso);
-    if (!parts) throw new Error('Enter a real calendar date (month 1-12, day 1-31).');
-    const payload = await fetchJson(buildOnThisDayUrl(parts.month, parts.day), fetchImpl, timeoutMs);
-    const events = parseEvents(payload);
-    return { version: 1, month: parts.month, day: parts.day, events: events, fetchedAt: now() };
-  }
-
-  const api = {
-    normalizeDateParts,
-    datePartsFromIso,
-    buildOnThisDayUrl,
-    parseEvents,
-    classifyOnThisDayError,
-    fetchJson,
-    fetchOnThisDay,
-    MAX_MONTH,
-    MAX_DAY,
-    MAX_EVENTS,
-    MAX_TEXT_CHARS,
-    MAX_PAGES_PER_EVENT,
-    MAX_URL_CHARS,
-    MAX_JSON_BYTES,
-    MAX_JSON_CHARS,
-    DEFAULT_TIMEOUT_MS,
-    FEED_ENDPOINT
-  };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.DaymarkOnThisDay = api;
-})(globalThis);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
