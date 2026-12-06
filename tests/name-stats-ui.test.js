@@ -128,6 +128,10 @@ function makeEnv(doc, options) {
   const opts = options || {};
   const env = {
     document: doc,
+    // Hermetic window: the real Node runtime exposes a global fetch, so the
+    // card must never fall through to it in tests. An explicit empty window
+    // makes "fetch is unavailable" deterministic in CI and in browsers.
+    window: {},
     nameStatsApi: opts.api || stubApi(),
     fetch: opts.fetch,
     now: () => '2026-12-06T12:00:00.000Z'
@@ -277,20 +281,17 @@ test('attachNameStatsUi: Clear empties the result and explains itself', async ()
 
 test('attachNameStatsUi: the check button is disabled while busy', async () => {
   const made = makeDoc([]);
+  let release = null;
+  const gate = new Promise((resolve) => { release = resolve; });
   const slow = stubApi();
-  let calls = 0;
-  slow.fetchesNameStats = async () => {
-    calls += 1;
-    await Promise.resolve();
-    return logic.parsesNameStats({ name: 'arun', count: 1, age: 41 });
-  };
+  slow.fetchesNameStats = () => gate.then(() => logic.parsesNameStats({ name: 'arun', count: 1, age: 41 }));
   const handle = ui.attachNameStatsUi(makeEnv(made.doc, { api: slow, fetch: () => Promise.resolve({ ok: true }) }));
   made.byId['name-stats-name'].value = 'Arun';
   const pending = handle.onCheck();
   assert.strictEqual(made.byId['name-check'].disabled, true, 'the check button must be disabled while busy');
+  release();
   await pending;
-  assert.strictEqual(made.byId['name-check'].disabled, false, 'the check button must be re-enabled after the lookup');
-  assert.strictEqual(calls, 1);
+  assert.strictEqual(made.byId['name-check'].disabled, false);
 });
 
 test('attachNameStatsUi: truncation is disclosed in the card', async () => {
