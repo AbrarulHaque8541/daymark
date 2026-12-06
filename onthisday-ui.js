@@ -1,12 +1,13 @@
 (function (root) {
   'use strict';
 
-  // On-this-day glance UI wiring for the web prototype. A deliberately
+  // "On this day" history UI wiring for the web prototype. A deliberately
   // stateless card: nothing is saved on this device, so there is no storage
-  // key, no boot-time storage reads, and Clear only empties the view. The
-  // card markup is injected here instead of being hand-placed in index.html.
-  // Mirrors the space-weather-ui.js lifecycle: attachOnThisDayUi(env) is
-  // fully injectable for unit tests, with an internal busy-guard.
+  // key, no boot-time storage reads, and Clear only empties the view.
+  //
+  // The card markup is injected here instead of being hand-placed in
+  // index.html, mirroring releases-ui.js: attachOnThisDayUi(env) is fully
+  // injectable for unit tests.
 
   const CARD_ID = 'onthisday-card';
 
@@ -14,87 +15,93 @@
     const existing = typeof doc.getElementById === 'function' ? doc.getElementById(CARD_ID) : null;
     if (existing) return existing;
 
-    if (typeof doc.createElement !== 'function') throw new Error('On-this-day card host is unavailable.');
+    if (typeof doc.createElement !== 'function') throw new Error('on this day card host is unavailable.');
 
     const aside = doc.createElement('aside');
     aside.id = CARD_ID;
     aside.className = 'briefing-card';
-    aside.setAttribute('aria-labelledby', 'onthisday-heading');
-    aside.setAttribute('aria-describedby', 'onthisday-description');
+    if (typeof aside.setAttribute === 'function') aside.setAttribute('aria-labelledby', 'onthisday-heading');
+
+    const topline = doc.createElement('div');
+    topline.className = 'briefing-topline';
+    const dot = doc.createElement('span');
+    dot.className = 'briefing-dot';
+    if (typeof dot.setAttribute === 'function') dot.setAttribute('aria-hidden', 'true');
+    topline.appendChild(dot);
+    aside.appendChild(topline);
 
     const heading = doc.createElement('h2');
     heading.id = 'onthisday-heading';
-    heading.textContent = 'On this day';
+    heading.textContent = 'On this day in history';
     aside.appendChild(heading);
 
     const description = doc.createElement('p');
     description.className = 'briefing-description';
     description.id = 'onthisday-description';
-    description.textContent = 'Check reads the curated historical highlights for one calendar date from the public English Wikipedia REST feed (no account, no API key) and lists up to five of them. Leave the date empty for today, or enter it as MM-DD. This card does not save anything on your device, online or offline.';
+    description.textContent = 'Before Check: today\u2019s date is sent to the free public Wikimedia Feed API (api.wikimedia.org) to fetch selected historical events. This happens only after you tap Check. Nothing is saved on this device. No account or API key.';
     aside.appendChild(description);
 
     const form = doc.createElement('form');
     form.id = 'onthisday-form';
-    form.setAttribute('novalidate', 'novalidate');
-    form.setAttribute('aria-label', 'Check the historical highlights for a date');
+    form.className = 'feed-form';
+    if (typeof form.setAttribute === 'function') form.setAttribute('novalidate', 'novalidate');
 
     const label = doc.createElement('label');
-    label.id = 'onthisday-date-label';
-    label.setAttribute('for', 'onthisday-date');
-    label.textContent = 'Date (MM-DD)';
+    label.className = 'sr-only';
+    if (typeof label.setAttribute === 'function') label.setAttribute('for', 'onthisday-date');
+    label.textContent = 'Date as month/day, or leave empty for today';
     form.appendChild(label);
 
-    const dateInput = doc.createElement('input');
-    dateInput.id = 'onthisday-date';
-    dateInput.setAttribute('type', 'text');
-    dateInput.setAttribute('maxlength', '5');
-    dateInput.setAttribute('inputmode', 'numeric');
-    dateInput.setAttribute('autocomplete', 'off');
-    dateInput.setAttribute('placeholder', 'MM-DD');
-    dateInput.setAttribute('aria-labelledby', 'onthisday-date-label');
-    form.appendChild(dateInput);
+    const input = doc.createElement('input');
+    input.id = 'onthisday-date';
+    if (input.setAttribute) {
+      input.setAttribute('name', 'date');
+      input.setAttribute('type', 'text');
+      input.setAttribute('maxlength', '5');
+      input.setAttribute('placeholder', 'MM-DD, empty = today');
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('inputmode', 'numeric');
+      input.setAttribute('aria-describedby', 'onthisday-description');
+    }
+    form.appendChild(input);
 
     const checkButton = doc.createElement('button');
     checkButton.id = 'onthisday-check';
     checkButton.className = 'button button-primary';
-    checkButton.setAttribute('type', 'submit');
+    if (checkButton.setAttribute) checkButton.setAttribute('type', 'submit');
     checkButton.textContent = 'Check';
-    checkButton.setAttribute('title', 'Check the historical highlights');
-    checkButton.setAttribute('aria-label', 'Check the historical highlights for the entered date');
+    if (checkButton.setAttribute) checkButton.setAttribute('title', 'Check historical events for the date');
     form.appendChild(checkButton);
 
     const clearButton = doc.createElement('button');
     clearButton.id = 'onthisday-clear';
     clearButton.className = 'button button-quiet';
-    clearButton.setAttribute('type', 'button');
+    if (clearButton.setAttribute) clearButton.setAttribute('type', 'button');
     clearButton.textContent = 'Clear';
-    clearButton.setAttribute('title', 'Clear the on-this-day view');
-    clearButton.setAttribute('aria-label', 'Clear the on-this-day view');
+    if (clearButton.setAttribute) clearButton.setAttribute('title', 'Clear the on-this-day view');
     form.appendChild(clearButton);
+
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
     statusLine.id = 'onthisday-status';
     statusLine.className = 'feed-status';
-    statusLine.setAttribute('role', 'status');
-    statusLine.setAttribute('aria-live', 'polite');
-    statusLine.setAttribute('aria-atomic', 'true');
+    if (typeof statusLine.setAttribute === 'function') {
+      statusLine.setAttribute('role', 'status');
+      statusLine.setAttribute('aria-live', 'polite');
+      statusLine.setAttribute('aria-atomic', 'true');
+    }
     aside.appendChild(statusLine);
 
     const result = doc.createElement('div');
     result.id = 'onthisday-result';
     result.className = 'feed-list';
-    result.setAttribute('aria-live', 'polite');
+    if (typeof result.setAttribute === 'function') result.setAttribute('aria-live', 'polite');
     aside.appendChild(result);
 
-    const anchor = (doc.getElementById('duck-card') || doc.getElementById('show-card')
-      || doc.getElementById('pokedex-card') || doc.getElementById('meal-card')
-      || doc.getElementById('dadjoke-card') || doc.getElementById('catfact-card')
-      || doc.getElementById('poem-card') || doc.getElementById('trivia-card')
-      || doc.getElementById('qibla-card') || doc.getElementById('hijri-card')
-      || doc.getElementById('prayer-times-card') || doc.getElementById('space-news-card')
-      || doc.getElementById('iss-card') || doc.getElementById('earthquake-card')
-      || doc.getElementById('country-card') || doc.getElementById('weather-card'));
+    const anchor = typeof doc.getElementById === 'function'
+      ? (doc.getElementById('wiki-card') || doc.getElementById('releases-card') || doc.getElementById('currency-card'))
+      : null;
     if (anchor && anchor.parentNode && typeof anchor.parentNode.insertBefore === 'function') {
       anchor.parentNode.insertBefore(aside, anchor.nextSibling);
     } else if (doc.body && typeof doc.body.appendChild === 'function') {
@@ -103,171 +110,170 @@
     return aside;
   }
 
-  function defaultDateValue(api, now) {
-    try {
-      const resolved = api.normalizesDate('', now);
-      return resolved && resolved.date ? resolved.date : '';
-    } catch (error) {
-      return '';
-    }
-  }
-
   function attachOnThisDayUi(env) {
     if (!env || !env.document) throw new Error('attachOnThisDayUi requires a document.');
     const doc = env.document;
     const win = env.window || root;
-    const api = env.onThisDayApi || win.DaymarkOnThisDay || root.DaymarkOnThisDay || null;
+    const logicApi = env.onThisDayApi || root.DaymarkOnThisDay || null;
     const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
     const fetchImpl = env.fetch
       || (win && typeof win.fetch === 'function' ? (input, init) => win.fetch(input, init) : null);
 
-    const card = ensureCard(doc);
+    ensureCard(doc);
 
-    const element = (id) => doc.getElementById(id);
-    const formEl = element('onthisday-form');
+    const element = (id) => (typeof doc.getElementById === 'function' ? doc.getElementById(id) : null);
     const inputEl = element('onthisday-date');
     const buttonEl = element('onthisday-check');
-    const clearEl = element('onthisday-clear');
+    const formEl = element('onthisday-form');
     const statusEl = element('onthisday-status');
     const resultEl = element('onthisday-result');
-
-    if (inputEl && !inputEl.value) {
-      inputEl.value = api && typeof api.normalizesDate === 'function' ? defaultDateValue(api, now) : '';
-    }
+    const clearEl = element('onthisday-clear');
 
     let busy = false;
+
+    function status(message, isSuccess) {
+      if (statusEl) statusEl.textContent = message;
+      // Shared .feed-status.is-success glance flash (accent #16705f): the same
+      // professional success language used by weather, crypto, potd, moon and
+      // country. Cleared on the next non-success status so it never lingers.
+      if (statusEl && statusEl.classList && typeof statusEl.classList.toggle === 'function') {
+        statusEl.classList.toggle('is-success', !!isSuccess);
+      }
+    }
 
     function setBusy(isBusy) {
       busy = isBusy;
       if (buttonEl) {
         buttonEl.disabled = isBusy;
-        if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') buttonEl.classList.toggle('is-busy', isBusy);
-        buttonEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
-      }
-    }
-
-    function status(message, isSuccess) {
-      if (statusEl) {
-        statusEl.textContent = message;
-        if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
-          statusEl.classList.toggle('is-success', isSuccess === true);
+        if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') {
+          buttonEl.classList.toggle('is-busy', isBusy);
+          if (clearEl && clearEl.classList) clearEl.classList.toggle('is-busy', isBusy);
+        }
+        if (typeof buttonEl.setAttribute === 'function') {
+          if (isBusy) buttonEl.setAttribute('aria-busy', 'true');
+          else buttonEl.removeAttribute('aria-busy');
         }
       }
     }
 
-    function clearResult() {
-      if (!resultEl) return;
-      while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
-      resultEl.textContent = '';
+    function render(record) {
+      if (!resultEl || !record) return;
+      while (resultEl.firstChild) {
+        resultEl.removeChild(resultEl.firstChild);
+      }
+      const paddedDay = (record.day < 10 ? '0' + record.day : String(record.day));
+      const paddedMonth = (record.month < 10 ? '0' + record.month : String(record.month));
+      const dateLabel = paddedDay + '/' + paddedMonth;
+      for (const event of record.events) {
+        const parts = [event.year + ': ' + event.text + (event.textTruncated ? ' (text truncated)' : '')];
+        if (event.pages.length) parts.push(event.pages.length + ' related page(s)' + (event.pagesTruncated ? ' (list truncated)' : ''));
+        resultEl.appendChild(doc.createTextNode(parts.join(' \u00b7 ') + ' \u00b7 '));
+        if (event.pages.length) {
+          const link = doc.createElement('a');
+          link.href = event.pages[0];
+          link.textContent = 'Read';
+          if (typeof link.setAttribute === 'function') {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+            link.setAttribute('aria-label', 'Read more about a ' + dateLabel + ' event from ' + event.year);
+          }
+          resultEl.appendChild(link);
+          resultEl.appendChild(doc.createTextNode(' \u00b7 '));
+        }
+      }
+      resultEl.appendChild(doc.createTextNode('Date checked: ' + dateLabel));
     }
 
     async function onCheck() {
       if (busy) return;
-      if (!api || typeof api.fetchesOnThisDay !== 'function') {
-        status('The on-this-day glance is unavailable in this environment.');
+      if (!logicApi || typeof logicApi.fetchOnThisDay !== 'function') {
+        status('On this day is unavailable.');
         return;
       }
       if (!fetchImpl) {
         status('Could not check: fetch is unavailable in this browser.');
         return;
       }
-      const inputValue = inputEl && typeof inputEl.value === 'string' ? inputEl.value : '';
+      const typed = inputEl && typeof inputEl.value === 'string' ? inputEl.value.trim() : '';
+      let options = { now: now };
+      if (typed) {
+        const parts = typeof logicApi.normalizeDateParts === 'function' ? logicApi.normalizeDateParts(typed) : null;
+        if (!parts) {
+          status('Enter the date as month/day, e.g. 11-15, or leave the field empty for today.');
+          return;
+        }
+        options.month = parts.month;
+        options.day = parts.day;
+      }
       setBusy(true);
       try {
-        const record = await api.fetchesOnThisDay(fetchImpl, inputValue, now);
+        const record = await logicApi.fetchOnThisDay(fetchImpl, options);
         render(record);
-        status('Updated · ' + now().slice(0, 16).replace('T', ' ')
-          + ' UTC · nothing saved on this device', true);
+        status('Updated \u00b7 ' + record.fetchedAt.slice(0, 16).replace('T', ' ')
+          + ' UTC \u00b7 not saved on this device', true);
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
-        const friendly = typeof api.classifiesError === 'function'
-          ? api.classifiesError(error)
+        const friendly = typeof logicApi.classifyOnThisDayError === 'function'
+          ? logicApi.classifyOnThisDayError(error)
           : null;
-        status(friendly ? friendly : 'Could not check: ' + message, false);
-        clearResult();
+        status(friendly ? friendly : 'Could not check: ' + message);
+        if (resultEl) {
+          while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
+          resultEl.textContent = '';
+        }
       } finally {
         setBusy(false);
       }
     }
 
-    function render(record) {
-      if (!resultEl || !record) return;
-      clearResult();
-      const events = Array.isArray(record.events) ? record.events : [];
-      for (let i = 0; i < events.length; i += 1) {
-        const event = events[i];
-        const line = doc.createElement('p');
-        line.className = 'feed-list-item';
-        line.textContent = event.yearLabel + ' · ' + event.text;
-        if (event.link && typeof doc.createElement === 'function') {
-          const anchor = doc.createElement('a');
-          anchor.textContent = event.title ? event.title : 'Read on Wikipedia';
-          anchor.setAttribute('href', event.link);
-          anchor.setAttribute('target', '_blank');
-          anchor.setAttribute('rel', 'noopener noreferrer');
-          line.appendChild(anchor);
-        }
-        if (resultEl.appendChild) resultEl.appendChild(line);
-      }
-      const lines = [];
-      if (record.date) {
-        lines.push('Date: ' + record.date + (record.defaulted ? ' (today)' : ''));
-      }
-      if (typeof record.count === 'number' && record.count > events.length) {
-        lines.push('Showing the first ' + events.length + ' of ' + record.count + ' highlights.');
-      }
-      lines.push('From the public Wikipedia "On this day" selected-events REST feed.');
-      let truncated = false;
-      for (let i = 0; i < events.length; i += 1) {
-        if (events[i].textTruncated || events[i].titleTruncated || events[i].linkTruncated) truncated = true;
-      }
-      if (truncated) lines.push('Some entries were shortened to fit this card.');
-      lines.push('Nothing was saved on this device.');
-      for (let i = 0; i < lines.length; i += 1) {
-        const line = doc.createElement('p');
-        line.className = 'feed-list-item';
-        line.textContent = lines[i];
-        if (resultEl.appendChild) resultEl.appendChild(line);
-      }
-      if (resultEl.setAttribute) resultEl.setAttribute('aria-live', 'polite');
-    }
-
     function onClear() {
       if (busy) return;
-      clearResult();
-      status('Cleared. Enter a date as MM-DD and tap Check.', false);
+      if (inputEl && typeof inputEl.value === 'string') inputEl.value = '';
+      if (resultEl) {
+        while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
+        resultEl.textContent = '';
+      }
+      status('Cleared. Leave the date empty for today, or type month/day, and tap Check.');
     }
 
-    function onSubmit(event) {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      onCheck();
-    }
+    status('Leave the date empty for today, or type month/day, and tap Check.');
 
-    function onClearClick(event) {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      onClear();
+    if (formEl && typeof formEl.addEventListener === 'function') {
+      formEl.addEventListener('submit', (event) => {
+        if (event && typeof event.preventDefault === 'function') event.preventDefault();
+        return onCheck();
+      });
     }
-
-    if (formEl) formEl.addEventListener('submit', onSubmit);
-    if (buttonEl) buttonEl.addEventListener('click', onSubmit);
-    if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (buttonEl && typeof buttonEl.addEventListener === 'function') {
+      buttonEl.addEventListener('click', () => { onCheck(); });
+    }
+    if (clearEl && typeof clearEl.addEventListener === 'function') {
+      clearEl.addEventListener('click', () => { onClear(); });
+    }
+    if (inputEl && typeof inputEl.addEventListener === 'function') {
+      inputEl.addEventListener('keydown', (event) => {
+        if (event && (event.key === 'Enter' || event.keyCode === 13)) {
+          if (typeof event.preventDefault === 'function') event.preventDefault();
+          onCheck();
+        }
+      });
+    }
 
     return {
-      onCheck: onCheck,
-      onClear: onClear,
+      onCheck,
+      onClear,
       detach() {
         setBusy(false);
       }
     };
   }
 
-  const api = { attachOnThisDayUi: attachOnThisDayUi, ensureCard: ensureCard, CARD_ID: CARD_ID };
+  const api = { attachOnThisDayUi, ensureCard, CARD_ID };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-
   root.DaymarkOnThisDayUi = api;
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const boot = () => api.attachOnThisDayUi({});
+    const boot = () => attachOnThisDayUi({ document: document, window: window });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   }
