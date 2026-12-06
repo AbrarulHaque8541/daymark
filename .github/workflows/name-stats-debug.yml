@@ -1,4 +1,4 @@
-name: Name stats debug artifact
+name: Name stats debug comment
 
 on:
   pull_request:
@@ -6,18 +6,22 @@ on:
 
 permissions:
   contents: read
+  issues: write
+  pull-requests: write
 
 concurrency:
-  group: name-stats-debug2-${{ github.ref }}
+  group: name-stats-debug3-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  repro-artifact:
-    name: Name stats debug artifact
+  repro-comment:
+    name: Name stats debug comment
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -25,14 +29,20 @@ jobs:
           node-version: "22"
       - name: Install pinned root Node test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run the test and always upload the output
+      - name: Run the test
         run: |
           node --test --test-concurrency=1 tests/name-stats-ui.test.js > debug-output.txt 2>&1 || true
           wc -c debug-output.txt
-      - name: Upload the debug output
+      - name: Post the output as a PR comment
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: name-stats-debug-output
-          path: debug-output.txt
-          retention-days: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '**name-stats-ui.test.js debug output (automated capture)**'
+            echo ''
+            echo '```'
+            cat debug-output.txt
+            echo '```'
+          } > body.md
+          gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file body.md
