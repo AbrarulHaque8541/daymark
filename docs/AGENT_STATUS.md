@@ -1,4 +1,4 @@
-- [Daymark engineering status — 20261206T165957Z (keyless name-stats age glance card, branch feat/name-stats-card-vibe-20261206)](./CURRENT_STATUS_20261206T165957Z.md)
+- [Daymark engineering status — 20261206T170307Z (docs-only npm test retrigger sample for PR #996 triage)](./CURRENT_STATUS_20261206T170307Z.md)
 - [Daymark engineering status — 20261206T042700Z (keyless Met Museum art spotlight glance card, branch feat/onthisday-card-vibe-20261206)](./CURRENT_STATUS_20261206T042700Z.md)
 - [Daymark engineering status — 20261206T010800Z (Cycle B: Duck-break glass press + success flash)](./CURRENT_STATUS_20261206T010800Z.md)
 - [Daymark engineering status — 20261205T164800Z (keyless duck-break glance card, branch feat/duck-card-vibe-20261205)](./CURRENT_STATUS_20261205T164800Z.md)
