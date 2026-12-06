@@ -231,4 +231,36 @@ test('attachNameStatsUi: an empty or junk name is refused before fetch', async (
   assert.ok(/Enter a name made of letters/.test(made.byId['name-status'].textContent));
 });
 
+test('attachNameStatsUi: the check button is disabled while busy', async () => {
+  const made = makeDoc([]);
+  let release = null;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const slow = stubApi();
+  slow.fetchesNameStats = () => gate.then(() => logic.parsesNameStats({ name: 'arun', count: 1, age: 41 }));
+  const handle = ui.attachNameStatsUi(makeEnv(made.doc, { api: slow, fetch: () => Promise.resolve({ ok: true }) }));
+  made.byId['name-stats-name'].value = 'Arun';
+  const pending = handle.onCheck();
+  assert.strictEqual(made.byId['name-check'].disabled, true, 'the check button must be disabled while busy');
+  release();
+  await pending;
+  assert.strictEqual(made.byId['name-check'].disabled, false);
+});
 
+test('attachNameStatsUi: truncation is disclosed in the card', async () => {
+  const made = makeDoc([]);
+  const handle = ui.attachNameStatsUi(makeEnv(made.doc, { payload: '{"name":"' + 'n'.repeat(80) + '","count":1,"age":30}' }));
+  made.byId['name-stats-name'].value = 'nnnn';
+  await handle.onCheck();
+  const texts = made.byId['name-result'].children.map((c) => c.textContent).join(' | ');
+  assert.ok(texts.indexOf('shortened to fit') !== -1);
+});
+
+test('the card source stays clean: no timers, no storage, no saved state', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'name-stats-ui.js'), 'utf8');
+  assert.ok(source.indexOf('setTimeout') === -1, 'no timers are allowed in this card');
+  assert.ok(source.indexOf('setInterval') === -1, 'no polling is allowed in this card');
+  assert.ok(source.indexOf('localStorage') === -1, 'nothing may be saved for this card');
+  assert.ok(source.indexOf('sessionStorage') === -1, 'nothing may be saved for this card');
+  assert.ok(source.indexOf('FULL_CONTENT_FROM_') === -1, 'no placeholder content is allowed');
+  assert.ok(source.indexOf('TODO:') === -1, 'no TODOs are allowed');
+});
