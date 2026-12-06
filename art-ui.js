@@ -1,1 +1,4 @@
-PLACEHOLDER_ARTUI
+(function (root) {
+  'use strict';
+
+  // Art spotlight ... full

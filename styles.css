@@ -1,1 +1,3 @@
-PLACEHOLDER_STYLES
+:root {
+  color-scheme: light dark;
+  --paper: #f2f5f7; ... [truncated in thought, but in real call use full]
