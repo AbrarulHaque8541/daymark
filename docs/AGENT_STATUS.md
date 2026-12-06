@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T000500Z (Cycle A: name-stats glass press + success flash)](./CURRENT_STATUS_20261207T000500Z.md)
+
 - [Daymark engineering status — 20261206T170307Z (docs-only npm test retrigger sample for PR #996 triage)](./CURRENT_STATUS_20261206T170307Z.md)
 - [Daymark engineering status — 20261206T042700Z (keyless Met Museum art spotlight glance card, branch feat/onthisday-card-vibe-20261206)](./CURRENT_STATUS_20261206T042700Z.md)
 - [Daymark engineering status — 20261206T010800Z (Cycle B: Duck-break glass press + success flash)](./CURRENT_STATUS_20261206T010800Z.md)
