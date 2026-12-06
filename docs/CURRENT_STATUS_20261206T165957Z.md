@@ -13,3 +13,9 @@
 ## Checks at time of writing
 
 - CI: in progress at snapshot time; see the PR for exact-head results.
+
+## Addendum — CI triage 2026-12-06T17:15:33.514Z
+
+- Original head eb24d4f7: contracts (ubuntu+windows), Android device acceptance and Android PR device-test validation all failed fast (~50-60s) at the shared npm test step; build + validate were green/pending at sampling.
+- Docs-only main retrigger 98024eae: Cross-platform contract tests SUCCESS on fresh runners — repo-wide npm test is green on identical code, so the PR-head failures are diff-linked or runner-timing-linked, not repo-wide.
+- Bisect A (this head e9355a18): the three new test files removed and unregistered; feature modules, index.html defer tags and docs retained. Watching for runs.
