@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T041000Z (Cycle B: finish name-stats/art/bookshelf/unit glass press + success flash)](./CURRENT_STATUS_20261207T041000Z.md)
+
 - [Daymark engineering status — 20261206T204000Z (Cycle B: name-stats/art/bookshelf/unit glass press + success flash)](./CURRENT_STATUS_20261206T204000Z.md)
 
 - [Daymark engineering status — 20261206T170307Z (docs-only npm test retrigger sample for PR #996 triage)](./CURRENT_STATUS_20261206T170307Z.md)
