@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T154846Z (Cycle A: card-draw glass press + success flash + image polish)](./CURRENT_STATUS_20261207T154846Z.md)
+
 - [Daymark engineering status — 20261207T043302Z (keyless card-draw glance card, branch feat/card-draw-card-vibe-20261207)](./CURRENT_STATUS_20261207T043302Z.md)
 
 - [Daymark engineering status — 20261207T053500Z (Cycle A: restore full styles.css + complete glass press + success flash)](./CURRENT_STATUS_20261207T053500Z.md)
