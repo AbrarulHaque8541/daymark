@@ -1,0 +1,41 @@
+/* Elevation glance card residual glass consistency polish (Cycle B).
+   Accent #16705f. Reduced-motion safe; dark-mode aware.
+   Explicit success flash, city-select press/focus, result accent border.
+   Complements the shared .feed-status.is-success and the button active rules already in styles.css. */
+#elevation-status.is-success {
+  color: var(--accent);
+  border-color: rgba(22, 112, 95, 0.35);
+  background: rgba(226, 240, 235, 0.65);
+  animation: elevation-success-flash 1.1s ease-out;
+}
+@keyframes elevation-success-flash {
+  0% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0.28); }
+  50% { box-shadow: 0 0 0 4px rgba(22, 112, 95, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #elevation-status.is-success { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+  #elevation-status.is-success {
+    background: rgba(26, 58, 50, 0.45);
+    color: var(--accent-bright);
+  }
+}
+#elevation-city:active, #elevation-city:focus {
+  transform: scale(0.985);
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 3px rgba(22, 112, 95, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  #elevation-city:active { transform: none; }
+}
+#elevation-result .feed-list-item {
+  border-left: 3px solid rgba(22, 112, 95, 0.35);
+  padding-left: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  #elevation-result .feed-list-item {
+    border-left-color: rgba(42, 143, 122, 0.5);
+  }
+}
