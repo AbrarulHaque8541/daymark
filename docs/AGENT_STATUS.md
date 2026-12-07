@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T161500Z (keyless next-rocket-launch glance card, branch feat/launch-card-vibe-20261207)](./CURRENT_STATUS_20261207T161500Z.md)
+
 - [Daymark engineering status — 20261207T154846Z (Cycle A: card-draw glass press + success flash + image polish)](./CURRENT_STATUS_20261207T154846Z.md)
 
 - [Daymark engineering status — 20261207T043302Z (keyless card-draw glance card, branch feat/card-draw-card-vibe-20261207)](./CURRENT_STATUS_20261207T043302Z.md)

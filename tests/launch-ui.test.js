@@ -2,357 +2,302 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const logic = globalThis.DaymarkLaunch || require('../launch-logic.js');
-const launchUi = globalThis.DaymarkLaunchUi || require('../launch-ui.js');
+let ui;
+if (typeof require === 'function') {
+  ui = require('../launch-ui.js');
+}
+if (!ui) ui = globalThis.DaymarkLaunchUi;
 
-function makeElement(tag) {
-  const element = {
+const GOOD_RECORD = {
+  name: 'Falcon 9 Block 5 | OneWeb 21',
+  nameTruncated: false,
+  status: 'Go for Launch',
+  statusTruncated: false,
+  lsp: 'SpaceX',
+  lspTruncated: false,
+  mission: 'OneWeb 21',
+  missionTruncated: false,
+  pad: 'Space Launch Complex 4E',
+  padTruncated: false,
+  location: 'Vandenberg SFB, CA, USA',
+  locationTruncated: false,
+  net: '2026-12-10T15:50:00Z',
+  netMs: Date.UTC(2026, 11, 10, 15, 50, 0),
+  image: 'https://thespacedevs-prod.nyc3.digitaloceanspaces.com/media/images/falcon_9.jpeg',
+  imageTruncated: false,
+  siteUrl: 'https://thespacedevs.com/llapi/'
+};
+
+function makeNode(tag) {
+  const node = {
     tagName: tag,
     children: [],
     attributes: {},
     listeners: {},
-    parentNode: null,
-    nextSibling: null,
-    id: '',
-    className: '',
     textContent: '',
     disabled: false,
-    value: '',
-    href: '',
+    className: '',
     classList: {
-      set: new Set(),
       toggle(name, force) {
-        const on = force === undefined ? !this.set.has(name) : force;
-        if (on) this.set.add(name); else this.set.delete(name);
-      },
-      contains(name) { return this.set.has(name); }
+        const classes = String(node.className || '').split(' ').filter(Boolean);
+        const has = classes.indexOf(name) !== -1;
+        const want = force === undefined ? !has : force;
+        if (want && !has) classes.push(name);
+        if (!want && has) classes.splice(classes.indexOf(name), 1);
+        node.className = classes.join(' ');
+        return want;
+      }
     },
-    setAttribute(name, value) { element.attributes[name] = String(value); },
-    removeAttribute(name) { delete element.attributes[name]; },
-    getAttribute(name) { return element.attributes[name]; },
     appendChild(child) {
-      child.parentNode = element;
-      element.children.push(child);
-      if (child.textContent) element.textContent += child.textContent;
-      registerTree(child);
+      node.children.push(child);
       return child;
     },
-    insertBefore(node, ref) {
-      node.parentNode = element;
-      const index = ref ? element.children.indexOf(ref) : element.children.length;
-      element.children.splice(index < 0 ? element.children.length : index, 0, node);
-      if (node.textContent) element.textContent += node.textContent;
-      registerTree(node);
+    setAttribute(name, value) { node.attributes[name] = String(value); },
+    getAttribute(name) { return node.attributes[name]; },
+    addEventListener(kind, fn) { node.listeners[kind] = fn; },
+    removeChild(child) {
+      const i = node.children.indexOf(child);
+      if (i !== -1) node.children.splice(i, 1);
+    },
+    insertBefore(newNode, reference) {
+      const i = reference ? node.children.indexOf(reference) : -1;
+      if (i === -1) node.children.push(newNode);
+      else node.children.splice(i, 0, newNode);
+      return newNode;
+    }
+  };
+  Object.defineProperty(node, 'firstChild', {
+    get() { return node.children.length ? node.children[0] : null; }
+  });
+  return node;
+}
+
+function fakeDoc(existingIds) {
+  const byId = {};
+  Object.keys(existingIds || {}).forEach((id) => { byId[id] = existingIds[id]; });
+  return {
+    body: makeNode('body'),
+    createElement(tag) {
+      const node = makeNode(tag);
+      Object.defineProperty(node, 'id', {
+        get() { return node.attributes.id || ''; },
+        set(value) { node.attributes.id = String(value); byId[String(value)] = node; }
+      });
+      if (node.tagName === 'img') {
+        node.setAttribute = (name, value) => {
+          node.attributes[name] = String(value);
+          if (name === 'id') byId[String(value)] = node;
+        };
+      }
       return node;
     },
-    removeChild(child) {
-      const index = element.children.indexOf(child);
-      if (index >= 0) element.children.splice(index, 1);
-      element.textContent = element.children.map(c => c.textContent || '').join('');
-      return child;
-    },
-    addEventListener(type, handler) {
-      (element.listeners[type] = element.listeners[type] || []).push(handler);
-    },
-    dispatch(type, event) {
-      (element.listeners[type] || []).forEach((handler) => handler(event));
-    }
+    getElementById(id) { return byId[id] || null; },
+    register(node) { byId[node.id] = node; return node; },
+    _byId: byId
   };
-  return element;
 }
 
-function registerTree(node) {
-  if (!node || typeof node !== 'object') return;
-  if (node.id && currentDoc) currentDoc[node.id] = node;
-  (node.children || []).forEach(registerTree);
-}
-
-let currentDoc = null;
-
-function makeDoc() {
-  const doc = {
-    body: makeElement('body'),
-    readyState: 'complete'
-  };
-  doc.createElement = (tag) => makeElement(tag);
-  doc.getElementById = (id) => doc[id] || null;
-  doc.createTextNode = (text) => ({ textContent: text, nodeType: 3 });
-  currentDoc = doc;
-  return doc;
-}
-
-function attach(doc, overrides) {
-  return launchUi.attachLaunchUi(Object.assign({
-    document: doc,
-    window: {},
-    launchApi: logic,
-    fetch: () => Promise.reject(new Error('no fetch in test')),
-    now: () => '2026-11-17T10:00:00.000Z'
-  }, overrides || {}));
-}
-
-function streamOf(chunks) {
+function stubApi() {
   return {
-    getReader() {
-      let index = 0;
-      return {
-        read: async () => {
-          if (index < chunks.length) {
-            const value = chunks[index];
-            index += 1;
-            return { done: false, value: new TextEncoder().encode(value) };
-          }
-          return { done: true, value: undefined };
-        },
-        cancel: async () => {},
-        releaseLock: () => {}
-      };
-    }
+    fetchesLaunch: async () => GOOD_RECORD,
+    classifiesError: () => null,
+    describesCountdown: (netMs, nowMs) => (netMs > nowMs ? 'T-minus 2 days 0 hours' : 'underway or complete')
   };
 }
 
-const okResponse = (bodyText) => ({
-  ok: true,
-  status: 200,
-  headers: { get: () => null },
-  body: streamOf([bodyText])
+function baseDoc() {
+  return fakeDoc({});
+}
+
+test('ensureCard builds the launch card with heading, description, actions, status and result', () => {
+  const doc = baseDoc();
+  const card = ui.ensureCard(doc);
+  assert.strictEqual(card.id, 'launch-card');
+  assert.strictEqual(card.getAttribute('aria-labelledby'), 'launch-heading');
+  assert.strictEqual(card.getAttribute('aria-describedby'), 'launch-description');
+  const texts = [];
+  (function walk(n) { (n.children || []).forEach((c) => { texts.push(c.textContent); walk(c); }); })(card);
+  assert.ok(texts.indexOf('Next rocket launch') !== -1);
+  assert.ok(texts.some((t) => t.indexOf('thespacedevs.com') !== -1));
 });
 
-const payload = {
-  results: [
-    {
-      name: 'Starlink Group 12-4',
-      net: '2026-11-18T04:15:00Z',
-      status: { abbrev: 'Go' },
-      launch_service_provider: { name: 'SpaceX' },
-      rocket: { configuration: { name: 'Falcon 9' } },
-      pad: { location: { name: 'Cape Canaveral, FL, USA' } }
-    },
-    {
-      name: 'PSSC-2',
-      net: '2026-11-20T14:00:00Z',
-      status: { abbrev: 'TBC' },
-      launch_service_provider: { name: 'ISRO' },
-      rocket: { configuration: { name: 'GSLV Mk II' } },
-      pad: { location: { name: 'Sriharikota, India' } }
-    }
-  ]
-};
-
-const drain = async () => {
-  for (let i = 0; i < 100; i += 1) await Promise.resolve();
-};
-
-test('attaches and injects the launch card', () => {
-  const doc = makeDoc();
-  attach(doc);
-  assert.ok(doc.getElementById('launch-card'));
+test('ensureCard is idempotent: a second call returns the same card', () => {
+  const doc = baseDoc();
+  const first = ui.ensureCard(doc);
+  const second = ui.ensureCard(doc);
+  assert.strictEqual(first, second);
 });
 
-test('reuses the existing card on a second attach', () => {
-  const doc = makeDoc();
-  attach(doc);
-  attach(doc);
-  assert.ok(doc.getElementById('launch-card').children.length > 0);
+test('ensureCard appends to body when no anchor card exists', () => {
+  const doc = baseDoc();
+  const card = ui.ensureCard(doc);
+  assert.strictEqual(doc.body.children.indexOf(card), 0);
 });
 
-test('card heading and description name the real endpoint', () => {
-  const doc = makeDoc();
-  attach(doc);
-  assert.strictEqual(doc.getElementById('launch-heading').textContent, 'Upcoming rocket launches');
-  assert.ok(doc.getElementById('launch-description').textContent.includes('ll.thespacedevs.com'));
+test('ensureCard inserts after the newest anchor card when present', () => {
+  const anchor = makeNode('aside');
+  anchor.id = 'card-draw-card';
+  const parent = makeNode('div');
+  parent.appendChild(anchor);
+  const doc = fakeDoc({});
+  doc.getElementById = (id) => (id === 'card-draw-card' ? anchor : null);
+  doc.getElementById('card-draw-card').parentNode = parent;
+  const card = ui.ensureCard(doc);
+  assert.strictEqual(parent.children[1], card);
 });
 
-test('status line exposes role, aria-live and aria-atomic', () => {
-  const doc = makeDoc();
-  attach(doc);
-  const status = doc.getElementById('launch-status');
-  assert.strictEqual(status.getAttribute('role'), 'status');
-  assert.strictEqual(status.getAttribute('aria-live'), 'polite');
-  assert.strictEqual(status.getAttribute('aria-atomic'), 'true');
+test('attachLaunchUi requires a document', () => {
+  assert.throws(() => ui.attachLaunchUi({ document: null }), /requires a document/);
 });
 
-test('initial status invites a count and a check', () => {
-  const doc = makeDoc();
-  attach(doc);
-  assert.ok(doc.getElementById('launch-status').textContent.includes('Check'));
+test('attachLaunchUi reports the unavailable module path honestly', async () => {
+  const doc = baseDoc();
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: null, fetch: async () => { throw new Error('should not be called'); } });
+  await handle.onCheck();
+  assert.strictEqual(doc.getElementById('launch-status').textContent, 'The launch glance is unavailable in this environment.');
 });
 
-test('card is placed right after the crypto card when present', () => {
-  const doc = makeDoc();
-  const crypto = makeElement('section');
-  crypto.id = 'crypto-card';
-  doc.body.appendChild(crypto);
-  attach(doc);
-  const card = doc.getElementById('launch-card');
-  assert.strictEqual(card.parentNode, doc.body);
-  assert.strictEqual(doc.body.children.indexOf(card), doc.body.children.indexOf(crypto) + 1);
+test('attachLaunchUi reports an unavailable fetch honestly', async () => {
+  const doc = baseDoc();
+  const handle = ui.attachLaunchUi({ document: doc, window: {}, launchApi: stubApi(), fetch: null });
+  await handle.onCheck();
+  assert.strictEqual(doc.getElementById('launch-status').textContent, 'Could not check: fetch is unavailable in this browser.');
 });
 
-test('a successful check renders launches with provider, rocket and pad', async () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: async () => okResponse(JSON.stringify(payload)) });
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
+test('onCheck renders the countdown, the launch facts and the credit link', async () => {
+  const doc = baseDoc();
+  const handle = ui.attachLaunchUi({
+    document: doc,
+    launchApi: stubApi(),
+    fetch: async () => { throw new Error('unused'); },
+    now: () => Date.UTC(2026, 11, 8, 15, 50, 0)
+  });
+  await handle.onCheck();
   const result = doc.getElementById('launch-result');
-  assert.ok(result.textContent.includes('Starlink Group 12-4'));
-  assert.ok(result.textContent.includes('SpaceX'));
-  assert.ok(result.textContent.includes('Falcon 9'));
-  assert.ok(result.textContent.includes('Cape Canaveral, FL, USA'));
-  assert.ok(result.textContent.includes('2026-11-18 04:15 UTC'));
-  assert.ok(result.textContent.includes('On schedule'));
-  assert.ok(result.textContent.includes('ISRO'));
-  assert.ok(result.textContent.includes('Date not final yet'));
+  assert.strictEqual(String(doc.getElementById('launch-status').className).indexOf('is-success') !== -1, true);
+  assert.ok(doc.getElementById('launch-status').textContent.indexOf('nothing saved on this device') !== -1);
+  const texts = [];
+  (function walk(n) { (n.children || []).forEach((c) => { texts.push(c.textContent); walk(c); }); })(result);
+  assert.ok(texts.some((t) => t === 'Falcon 9 Block 5 | OneWeb 21'));
+  assert.ok(texts.some((t) => t.indexOf('T-minus 2 days 0 hours') !== -1 && t.indexOf('launches 2026-12-10T15:50:00Z UTC') !== -1));
+  assert.ok(texts.some((t) => t.indexOf('SpaceX · OneWeb 21 · Space Launch Complex 4E · Vandenberg SFB, CA, USA · status: Go for Launch') !== -1));
+  assert.ok(texts.some((t) => t.indexOf('Data provided by thespacedevs.com') !== -1));
+  const images = [];
+  (function walk(n) { (n.children || []).forEach((c) => { if (c.tagName === 'img') images.push(c); walk(c); }); })(result);
+  assert.strictEqual(images.length, 1);
+  assert.strictEqual(images[0].attributes.src, 'https://thespacedevs-prod.nyc3.digitaloceanspaces.com/media/images/falcon_9.jpeg');
+  assert.strictEqual(images[0].attributes.loading, 'lazy');
+  assert.strictEqual(images[0].attributes.referrerpolicy, 'no-referrer');
+  assert.strictEqual(images[0].attributes.alt, 'Falcon 9 Block 5 | OneWeb 21 launch photo');
 });
 
-test('the check requests the default count of three launches', async () => {
-  const doc = makeDoc();
-  let requested = null;
-  attach(doc, {
-    fetch: async (url) => {
-      requested = url;
-      return okResponse(JSON.stringify({ results: [payload.results[0]] }));
-    }
-  });
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  assert.strictEqual(requested, 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=3');
+test('onCheck omits the image line when the record has no pinned image', async () => {
+  const doc = baseDoc();
+  const bareApi = {
+    fetchesLaunch: async () => Object.assign({}, GOOD_RECORD, { image: '', imageTruncated: false }),
+    classifiesError: () => null,
+    describesCountdown: () => 'T-minus 5 hours 0 minutes'
+  };
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: bareApi, fetch: async () => ({}) });
+  await handle.onCheck();
+  const images = [];
+  (function walk(n) { (n.children || []).forEach((c) => { if (c.tagName === 'img') images.push(c); walk(c); }); })(doc.getElementById('launch-result'));
+  assert.strictEqual(images.length, 0);
 });
 
-test('a chosen count is passed through to the endpoint', async () => {
-  const doc = makeDoc();
-  let requested = null;
-  attach(doc, {
-    fetch: async (url) => {
-      requested = url;
-      return okResponse(JSON.stringify({ results: [payload.results[0]] }));
-    }
-  });
-  doc.getElementById('launch-count').value = '8';
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  assert.strictEqual(requested, 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=8');
-});
-
-test('status reports the update time and that nothing is saved', async () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: async () => okResponse(JSON.stringify(payload)) });
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  const status = doc.getElementById('launch-status').textContent;
-  assert.ok(status.includes('Updated'));
-  assert.ok(status.includes('2026-11-17 10:00'));
-  assert.ok(status.includes('not saved on this device'));
-});
-
-test('a successful check flashes the shared is-success status class', async () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: async () => okResponse(JSON.stringify(payload)) });
-  const status = doc.getElementById('launch-status');
-  assert.strictEqual(status.classList.contains('is-success'), false,
-    'the idle prompt must not look like a success');
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  assert.ok(status.classList.contains('is-success'),
-    'a good result must use the shared .feed-status.is-success glance flash');
-});
-
-test('429 explains the rate limit in plain words', async () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: async () => ({ ok: false, status: 429, headers: { get: () => null }, body: streamOf(['{}']) }) });
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  assert.ok(doc.getElementById('launch-status').textContent.includes('limited this request'));
-});
-
-test('a failed check clears any previous result', async () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: async () => ({ ok: false, status: 500, headers: { get: () => null }, body: streamOf(['{}']) }) });
-  doc.getElementById('launch-result').textContent = 'stale';
-  doc.getElementById('launch-check').dispatch('click', {});
-  await drain();
-  assert.strictEqual(doc.getElementById('launch-result').textContent, '');
+test('onCheck shows a friendly classified error and clears the result', async () => {
+  const doc = baseDoc();
+  const failingApi = {
+    fetchesLaunch: async () => { throw new Error('HTTP 503'); },
+    classifiesError: (error) => 'The launch library had a server problem. Try again in a moment.'
+  };
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: failingApi, fetch: async () => ({}) });
+  await handle.onCheck();
+  assert.strictEqual(doc.getElementById('launch-status').textContent, 'The launch library had a server problem. Try again in a moment.');
   assert.strictEqual(doc.getElementById('launch-result').children.length, 0);
 });
 
-test('clear empties the result and re-invites a check', () => {
-  const doc = makeDoc();
-  attach(doc);
-  doc.getElementById('launch-result').textContent = 'old';
-  doc.getElementById('launch-clear').dispatch('click', {});
-  assert.strictEqual(doc.getElementById('launch-result').textContent, '');
-  assert.ok(doc.getElementById('launch-status').textContent.includes('Cleared'));
-});
-
-test('form submit is prevented and runs the check', async () => {
-  const doc = makeDoc();
-  let prevented = false;
-  attach(doc, { fetch: async () => okResponse(JSON.stringify(payload)) });
-  doc.getElementById('launch-form').dispatch('submit', { preventDefault: () => { prevented = true; } });
-  await drain();
-  assert.strictEqual(prevented, true);
-  assert.ok(doc.getElementById('launch-result').textContent.includes('Starlink Group 12-4'));
-});
-
-test('concurrent submits are guarded by the busy flag', async () => {
-  const doc = makeDoc();
-  let seen = 0;
-  attach(doc, {
-    fetch: async () => {
-      seen += 1;
-      await Promise.resolve();
-      return okResponse(JSON.stringify(payload));
-    }
-  });
-  const first = doc.getElementById('launch-check').dispatch('click', {});
-  const second = doc.getElementById('launch-check').dispatch('click', {});
-  await Promise.all([first, second]);
-  await drain();
-  assert.strictEqual(seen, 1);
-});
-
-test('missing fetch degrades with an honest message', () => {
-  const doc = makeDoc();
-  attach(doc, { fetch: null });
-  doc.getElementById('launch-check').dispatch('click', {});
-  assert.ok(doc.getElementById('launch-status').textContent.includes('fetch is unavailable'));
-});
-
-test('missing launch API degrades with an honest message', async () => {
-  const doc = makeDoc();
-  const savedApi = globalThis.DaymarkLaunch;
-  delete globalThis.DaymarkLaunch;
-  try {
-    attach(doc, { launchApi: null });
-    doc.getElementById('launch-check').dispatch('click', {});
-    await drain();
-  } finally {
-    if (savedApi) globalThis.DaymarkLaunch = savedApi;
-  }
-  assert.ok(doc.getElementById('launch-status').textContent.includes('unavailable'));
-});
-
-test('index.html wires both launch modules as defer scripts', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(/<script src="launch-logic\.js" defer><\/script>/.test(html));
-  assert.ok(/<script src="launch-ui\.js" defer><\/script>/.test(html));
-});
-
-test('boot never reads localStorage (stateless card)', async () => {
-  const doc = makeDoc();
-  const vm = require('node:vm');
-  const code = fs.readFileSync(path.join(__dirname, '..', 'launch-ui.js'), 'utf8');
-  const sandbox = {
-    window: undefined,
-    document: undefined
+test('onCheck falls back to the raw error message when classification declines', async () => {
+  const doc = baseDoc();
+  const failingApi = {
+    fetchesLaunch: async () => { throw new Error('mystery failure'); },
+    classifiesError: () => null
   };
-  sandbox.module = { exports: {} };
-  sandbox.globalThis = sandbox;
-  sandbox.require = (name) => { throw new Error('unexpected require ' + name); };
-  vm.runInNewContext(code, sandbox);
-  assert.ok(sandbox.module.exports.attachLaunchUi);
-  assert.strictEqual(sandbox.localStorage, undefined);
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: failingApi, fetch: async () => ({}) });
+  await handle.onCheck();
+  assert.strictEqual(doc.getElementById('launch-status').textContent, 'Could not check: mystery failure');
+});
+
+test('the busy guard blocks re-entrant checks and restores the button', async () => {
+  const doc = baseDoc();
+  let release = null;
+  const slowApi = { fetchesLaunch: () => new Promise((resolve) => { release = resolve; }), classifiesError: () => null };
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: slowApi, fetch: async () => ({}) });
+  const first = handle.onCheck();
+  const check = doc.getElementById('launch-check');
+  assert.strictEqual(check.disabled, true);
+  assert.strictEqual(check.getAttribute('aria-busy'), 'true');
+  const second = handle.onCheck();
+  release(GOOD_RECORD);
+  await Promise.all([first, second]);
+  assert.strictEqual(check.disabled, false);
+  assert.strictEqual(check.getAttribute('aria-busy'), 'false');
+});
+
+test('truncation notes are disclosed in the status line', async () => {
+  const doc = baseDoc();
+  const truncatedApi = {
+    fetchesLaunch: async () => Object.assign({}, GOOD_RECORD, {
+      nameTruncated: true,
+      missionTruncated: true,
+      imageTruncated: true
+    }),
+    classifiesError: () => null
+  };
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: truncatedApi, fetch: async () => ({}) });
+  await handle.onCheck();
+  const text = doc.getElementById('launch-status').textContent;
+  assert.ok(text.indexOf('shortened to 120 characters') !== -1);
+  assert.ok(text.indexOf('shortened to 200 characters') !== -1);
+  assert.ok(text.indexOf('shortened to 300 characters') !== -1);
+});
+
+test('onClear empties the result and asks for a new check', async () => {
+  const doc = baseDoc();
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: stubApi(), fetch: async () => ({}) });
+  await handle.onCheck();
+  handle.onClear();
+  assert.strictEqual(doc.getElementById('launch-result').children.length, 0);
+  assert.ok(doc.getElementById('launch-status').textContent.indexOf('Cleared') === 0);
+});
+
+test('check and clear buttons are wired to click listeners with preventDefault', async () => {
+  const doc = baseDoc();
+  ui.attachLaunchUi({ document: doc, launchApi: stubApi(), fetch: async () => ({}) });
+  const check = doc.getElementById('launch-check');
+  const clear = doc.getElementById('launch-clear');
+  assert.strictEqual(typeof check.listeners.click, 'function');
+  assert.strictEqual(typeof clear.listeners.click, 'function');
+  let prevented = 0;
+  await check.listeners.click({ preventDefault: () => { prevented += 1; } });
+  assert.strictEqual(prevented, 1);
+  clear.listeners.click({ preventDefault: () => { prevented += 1; } });
+  assert.strictEqual(prevented, 2);
+});
+
+test('detach resets the busy state', async () => {
+  const doc = baseDoc();
+  let release = null;
+  const slowApi = { fetchesLaunch: () => new Promise((resolve) => { release = resolve; }), classifiesError: () => null };
+  const handle = ui.attachLaunchUi({ document: doc, launchApi: slowApi, fetch: async () => ({}) });
+  const pending = handle.onCheck();
+  handle.detach();
+  release(GOOD_RECORD);
+  await pending;
+  assert.strictEqual(doc.getElementById('launch-check').disabled, false);
+});
+
+test('the card exposes its id for the style-coverage and contract checks', () => {
+  assert.strictEqual(ui.CARD_ID, 'launch-card');
 });

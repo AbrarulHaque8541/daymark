@@ -1,108 +1,84 @@
 (function (root) {
   'use strict';
 
-  // Launch schedule UI wiring for the web prototype. A deliberately stateless
-  // card: nothing is saved on this device, so there is no storage key, no
-  // boot-time storage reads, and Clear only empties the view. The card markup
-  // is injected here instead of being hand-placed in index.html. Mirrors the
-  // crypto-ui.js module style: attachLaunchUi(env) is fully injectable for
-  // unit tests.
+  // Next-launch glance UI wiring for the web prototype. A deliberately
+  // stateless card: nothing is saved on this device, so there is no storage
+  // key, no boot-time storage reads, and Clear only empties the view.
+  // Mirrors the card-draw-ui.js lifecycle: attachLaunchUi(env) is fully
+  // injectable for unit tests, with an internal busy-guard for concurrency.
+  // There are no timers and no polling in this card: it acts only when the
+  // user taps Check, so it costs zero battery while idle. The card image
+  // loads lazily and never leaks a referrer to the image host.
 
-  const CARD_ID = 'launch-card';
-  const COUNTS = [3, 5, 8];
+  var CARD_ID = 'launch-card';
 
   function ensureCard(doc) {
-    const existing = typeof doc.getElementById === 'function' ? doc.getElementById(CARD_ID) : null;
+    var existing = typeof doc.getElementById === 'function' ? doc.getElementById(CARD_ID) : null;
     if (existing) return existing;
 
-    if (typeof doc.createElement !== 'function') throw new Error('launch card host is unavailable.');
+    if (typeof doc.createElement !== 'function') throw new Error('Launch host is unavailable.');
 
-    const aside = doc.createElement('aside');
+    var aside = doc.createElement('aside');
     aside.id = CARD_ID;
     aside.className = 'briefing-card';
-    if (typeof aside.setAttribute === 'function') aside.setAttribute('aria-labelledby', 'launch-heading');
+    aside.setAttribute('aria-labelledby', 'launch-heading');
+    aside.setAttribute('aria-describedby', 'launch-description');
 
-    const topline = doc.createElement('div');
-    topline.className = 'briefing-topline';
-    const dot = doc.createElement('span');
-    dot.className = 'briefing-dot';
-    if (typeof dot.setAttribute === 'function') dot.setAttribute('aria-hidden', 'true');
-    topline.appendChild(dot);
-    aside.appendChild(topline);
-
-    const heading = doc.createElement('h2');
+    var heading = doc.createElement('h2');
     heading.id = 'launch-heading';
-    heading.textContent = 'Upcoming rocket launches';
+    heading.textContent = 'Next rocket launch';
     aside.appendChild(heading);
 
-    const description = doc.createElement('p');
+    var description = doc.createElement('p');
     description.className = 'briefing-description';
     description.id = 'launch-description';
-    description.textContent = 'The request goes to the public Launch Library 2 API (ll.thespacedevs.com) only after you tap Check. No account or API key. Nothing is saved on this device.';
+    description.textContent = 'The next upcoming rocket launch from the free public Launch Library 2 API (no account, no API key), fetched on Check, directly over HTTPS, as a short countdown. Nothing is saved on your device, online or offline. Data provided by thespacedevs.com.';
     aside.appendChild(description);
 
-    const form = doc.createElement('form');
-    form.id = 'launch-form';
-    form.className = 'feed-form';
-    if (typeof form.setAttribute === 'function') form.setAttribute('novalidate', 'novalidate');
+    var actions = doc.createElement('div');
+    actions.id = 'launch-actions';
 
-    const countLabel = doc.createElement('label');
-    countLabel.className = 'sr-only';
-    if (typeof countLabel.setAttribute === 'function') countLabel.setAttribute('for', 'launch-count');
-    countLabel.textContent = 'How many launches to show';
-    form.appendChild(countLabel);
-
-    const countSelect = doc.createElement('select');
-    countSelect.id = 'launch-count';
-    countSelect.className = 'sort-select';
-    if (typeof countSelect.setAttribute === 'function') countSelect.setAttribute('aria-label', 'How many launches to show');
-    COUNTS.forEach((count, index) => {
-      const option = doc.createElement('option');
-      option.value = String(count);
-      option.textContent = 'Next ' + count + ' launches';
-      if (index === 0) option.selected = true;
-      countSelect.appendChild(option);
-    });
-    form.appendChild(countSelect);
-
-    const checkButton = doc.createElement('button');
+    var checkButton = doc.createElement('button');
     checkButton.id = 'launch-check';
     checkButton.className = 'button button-primary';
-    if (typeof checkButton.setAttribute === 'function') checkButton.setAttribute('type', 'submit');
+    checkButton.setAttribute('type', 'button');
     checkButton.textContent = 'Check';
-    if (typeof checkButton.setAttribute === 'function') checkButton.setAttribute('title', 'Check upcoming rocket launches');
-    form.appendChild(checkButton);
+    checkButton.setAttribute('title', 'Show the next upcoming rocket launch');
+    checkButton.setAttribute('aria-label', 'Show the next upcoming rocket launch');
+    actions.appendChild(checkButton);
 
-    const clearButton = doc.createElement('button');
+    var clearButton = doc.createElement('button');
     clearButton.id = 'launch-clear';
     clearButton.className = 'button button-quiet';
-    if (typeof clearButton.setAttribute === 'function') clearButton.setAttribute('type', 'button');
+    clearButton.setAttribute('type', 'button');
     clearButton.textContent = 'Clear';
-    if (typeof clearButton.setAttribute === 'function') clearButton.setAttribute('title', 'Clear the launch schedule view');
-    form.appendChild(clearButton);
+    clearButton.setAttribute('title', 'Clear the launch view');
+    clearButton.setAttribute('aria-label', 'Clear the launch view');
+    actions.appendChild(clearButton);
+    aside.appendChild(actions);
 
-    aside.appendChild(form);
-
-    const statusLine = doc.createElement('p');
+    var statusLine = doc.createElement('p');
     statusLine.id = 'launch-status';
     statusLine.className = 'feed-status';
-    if (typeof statusLine.setAttribute === 'function') {
-      statusLine.setAttribute('role', 'status');
-      statusLine.setAttribute('aria-live', 'polite');
-      statusLine.setAttribute('aria-atomic', 'true');
-    }
+    statusLine.setAttribute('role', 'status');
+    statusLine.setAttribute('aria-live', 'polite');
+    statusLine.setAttribute('aria-atomic', 'true');
     aside.appendChild(statusLine);
 
-    const result = doc.createElement('div');
+    var result = doc.createElement('div');
     result.id = 'launch-result';
     result.className = 'feed-list';
-    if (typeof result.setAttribute === 'function') result.setAttribute('aria-live', 'polite');
+    result.setAttribute('aria-live', 'polite');
     aside.appendChild(result);
 
-    const anchor = typeof doc.getElementById === 'function'
-      ? (doc.getElementById('crypto-card') || doc.getElementById('onthisday-card')
-        || doc.getElementById('releases-card') || doc.getElementById('wiki-card'))
-      : null;
+    var anchor = (doc.getElementById('card-draw-card') || doc.getElementById('name-stats-card')
+      || doc.getElementById('art-card') || doc.getElementById('duck-card')
+      || doc.getElementById('bookshelf-card') || doc.getElementById('book-card')
+      || doc.getElementById('poem-card') || doc.getElementById('trivia-card')
+      || doc.getElementById('qibla-card') || doc.getElementById('hijri-card')
+      || doc.getElementById('prayer-times-card') || doc.getElementById('space-news-card')
+      || doc.getElementById('iss-card') || doc.getElementById('earthquake-card')
+      || doc.getElementById('country-card') || doc.getElementById('weather-card'));
     if (anchor && anchor.parentNode && typeof anchor.parentNode.insertBefore === 'function') {
       anchor.parentNode.insertBefore(aside, anchor.nextSibling);
     } else if (doc.body && typeof doc.body.appendChild === 'function') {
@@ -112,159 +88,188 @@
   }
 
   function attachLaunchUi(env) {
-    if (!env || !env.document) throw new Error('attachLaunchUi requires a document.');
-    const doc = env.document;
-    const win = env.window || root;
-    const launchApi = env.launchApi || root.DaymarkLaunch || null;
-    const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
-    const fetchImpl = env.fetch
-      || (win && typeof win.fetch === 'function' ? (input, init) => win.fetch(input, init) : null);
+    var settings = env || {};
+    var doc = settings.document;
+    if (!doc && typeof document !== 'undefined') doc = document;
+    if (!doc) throw new Error('attachLaunchUi requires a document.');
+    var win = settings.window || root;
+    // An explicitly provided launchApi always wins, even when it is null:
+    // callers must be able to test the unavailable-module path even when the
+    // shared global fallback (root.DaymarkLaunch) was loaded earlier.
+    var api = Object.prototype.hasOwnProperty.call(settings, 'launchApi')
+      ? settings.launchApi
+      : ((win && win.DaymarkLaunch) || root.DaymarkLaunch || null);
+    var now = typeof settings.now === 'function' ? settings.now : function () { return Date.now(); };
+    var fetchImpl = settings.fetch
+      || (win && typeof win.fetch === 'function' ? function (input, init) { return win.fetch(input, init); } : null);
 
     ensureCard(doc);
 
-    const element = (id) => (typeof doc.getElementById === 'function' ? doc.getElementById(id) : null);
-    const countEl = element('launch-count');
-    const buttonEl = element('launch-check');
-    const formEl = element('launch-form');
-    const statusEl = element('launch-status');
-    const resultEl = element('launch-result');
-    const clearEl = element('launch-clear');
+    var element = function (id) { return doc.getElementById(id); };
+    var checkEl = element('launch-check');
+    var clearEl = element('launch-clear');
+    var statusEl = element('launch-status');
+    var resultEl = element('launch-result');
 
-    let busy = false;
-
-    function status(message, isSuccess) {
-      if (statusEl) statusEl.textContent = message;
-      // Shared .feed-status.is-success glance flash (accent #16705f): the same
-      // professional success language used by weather, crypto, potd, moon and
-      // country. Cleared on the next non-success status so it never lingers.
-      if (statusEl && statusEl.classList && typeof statusEl.classList.toggle === 'function') {
-        statusEl.classList.toggle('is-success', !!isSuccess);
-      }
-    }
+    var busy = false;
 
     function setBusy(isBusy) {
       busy = isBusy;
-      if (buttonEl) {
-        buttonEl.disabled = isBusy;
-        if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') {
-          buttonEl.classList.toggle('is-busy', isBusy);
-          if (clearEl && clearEl.classList) clearEl.classList.toggle('is-busy', isBusy);
-        }
-        if (typeof buttonEl.setAttribute === 'function') {
-          if (isBusy) buttonEl.setAttribute('aria-busy', 'true');
-          else buttonEl.removeAttribute('aria-busy');
+      if (checkEl) {
+        checkEl.disabled = isBusy;
+        if (checkEl.classList && typeof checkEl.classList.toggle === 'function') checkEl.classList.toggle('is-busy', isBusy);
+        checkEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+      }
+    }
+
+    function status(message, isSuccess) {
+      if (statusEl) {
+        statusEl.textContent = message;
+        if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
+          statusEl.classList.toggle('is-success', isSuccess === true);
         }
       }
     }
 
     function clearResult() {
-      if (resultEl) {
-        while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
-        resultEl.textContent = '';
-      }
+      if (!resultEl) return;
+      while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
+      resultEl.textContent = '';
     }
 
-    function render(record) {
-      if (!resultEl || !record || !Array.isArray(record.launches)) return;
-      clearResult();
-      record.launches.forEach((launch) => {
-        const item = doc.createElement('div');
-        item.className = 'feed-item';
-
-        const title = doc.createElement('span');
-        title.className = 'feed-item-title';
-        title.textContent = launch.name;
-        item.appendChild(title);
-
-        const date = doc.createElement('span');
-        date.className = 'feed-item-date';
-        date.textContent = launch.whenText + ' \u00b7 ' + launch.statusText;
-        item.appendChild(date);
-
-        const summary = doc.createElement('p');
-        summary.className = 'feed-item-summary';
-        const parts = [launch.provider, launch.rocket, launch.pad].filter((part) => part);
-        summary.textContent = parts.length ? parts.join(' \u00b7 ') : 'Provider details not published yet.';
-        item.appendChild(summary);
-
-        resultEl.appendChild(item);
-      });
-      if (record.truncatedFields > 0) {
-        const note = doc.createElement('p');
-        note.className = 'feed-item-summary';
-        note.textContent = record.truncatedFields + ' very long name(s) were shortened to fit the card.';
-        resultEl.appendChild(note);
-      }
+    function describeTruncation(record) {
+      if (!record) return '';
+      var notes = [];
+      if (record.nameTruncated) notes.push('the launch name was shortened to 120 characters');
+      if (record.missionTruncated) notes.push('the mission was shortened to 200 characters');
+      if (record.imageTruncated) notes.push('the image link was shortened to 300 characters');
+      if (notes.length === 0) return '';
+      return ' · ' + notes.join(' and ');
     }
 
     async function onCheck() {
       if (busy) return;
-      if (!launchApi || typeof launchApi.fetchUpcomingLaunches !== 'function') {
-        status('Launch schedule is unavailable.');
+      if (!api || typeof api.fetchesLaunch !== 'function') {
+        status('The launch glance is unavailable in this environment.');
         return;
       }
       if (!fetchImpl) {
-        status('Could not check the schedule: fetch is unavailable in this browser.');
+        status('Could not check: fetch is unavailable in this browser.');
         return;
       }
-      const rawCount = countEl && typeof countEl.value === 'string' ? countEl.value : '';
-      // A populated select always reports its first option in a real browser;
-      // default to the catalog head if the value is ever empty.
-      const count = COUNTS.indexOf(Number(rawCount)) !== -1 ? Number(rawCount) : COUNTS[0];
       setBusy(true);
       try {
-        const record = await launchApi.fetchUpcomingLaunches(count, fetchImpl, { now: now });
+        var record = await api.fetchesLaunch(fetchImpl);
         render(record);
-        status('Updated \u00b7 ' + record.fetchedAt.slice(0, 16).replace('T', ' ')
-          + ' UTC \u00b7 not saved on this device', true);
+        status('Updated · nothing saved on this device' + describeTruncation(record), true);
       } catch (error) {
-        const message = error && error.message ? error.message : 'unknown error';
-        const friendly = typeof launchApi.classifyLaunchError === 'function'
-          ? launchApi.classifyLaunchError(error)
+        var message = error && error.message ? error.message : 'unknown error';
+        var friendly = typeof api.classifiesError === 'function'
+          ? api.classifiesError(error)
           : null;
-        status(friendly ? friendly : 'Could not check the schedule: ' + message);
+        status(friendly ? friendly : 'Could not check: ' + message, false);
         clearResult();
       } finally {
         setBusy(false);
       }
     }
 
+    function render(record) {
+      if (!resultEl || !record) return;
+      clearResult();
+
+      if (record.image) {
+        var cardLine = doc.createElement('p');
+        cardLine.className = 'feed-list-item';
+        var image = doc.createElement('img');
+        image.setAttribute('src', record.image);
+        image.setAttribute('alt', record.name + ' launch photo');
+        image.setAttribute('loading', 'lazy');
+        image.setAttribute('referrerpolicy', 'no-referrer');
+        image.setAttribute('rel', 'noopener noreferrer');
+        cardLine.appendChild(image);
+        resultEl.appendChild(cardLine);
+      }
+
+      var nameLine = doc.createElement('p');
+      nameLine.className = 'feed-list-item';
+      nameLine.textContent = record.name;
+      resultEl.appendChild(nameLine);
+
+      var countdownMs = record.netMs;
+      var nowMs = now();
+      var countdown = (typeof api.describesCountdown === 'function')
+        ? api.describesCountdown(countdownMs, nowMs)
+        : '';
+      var detailParts = [];
+      if (countdown) detailParts.push(countdown);
+      detailParts.push('launches ' + record.net + ' UTC');
+      var detailLine = doc.createElement('p');
+      detailLine.className = 'feed-list-item';
+      detailLine.textContent = detailParts.join(' · ');
+      resultEl.appendChild(detailLine);
+
+      var facts = [];
+      if (record.lsp) facts.push(record.lsp);
+      if (record.mission) facts.push(record.mission);
+      if (record.pad) facts.push(record.pad);
+      if (record.location) facts.push(record.location);
+      facts.push('status: ' + record.status);
+      if (facts.length > 0) {
+        var factLine = doc.createElement('p');
+        factLine.className = 'feed-list-item';
+        factLine.textContent = facts.join(' · ');
+        resultEl.appendChild(factLine);
+      }
+
+      var creditLine = doc.createElement('p');
+      creditLine.className = 'feed-list-item';
+      var credit = doc.createElement('a');
+      credit.setAttribute('href', record.siteUrl || 'https://thespacedevs.com/llapi/');
+      credit.setAttribute('rel', 'noopener noreferrer');
+      credit.setAttribute('target', '_blank');
+      credit.textContent = 'Data provided by thespacedevs.com';
+      creditLine.appendChild(credit);
+      resultEl.appendChild(creditLine);
+
+      if (resultEl.setAttribute) resultEl.setAttribute('aria-live', 'polite');
+    }
+
     function onClear() {
       if (busy) return;
       clearResult();
-      status('Cleared. Pick a count and tap Check.');
+      status('Cleared. Tap Check for the next launch.', false);
     }
 
-    status('Pick a count and tap Check.');
+    function onCheckClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onCheck();
+    }
 
-    if (formEl && typeof formEl.addEventListener === 'function') {
-      formEl.addEventListener('submit', (event) => {
-        if (event && typeof event.preventDefault === 'function') event.preventDefault();
-        return onCheck();
-      });
+    function onClearClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onClear();
     }
-    if (buttonEl && typeof buttonEl.addEventListener === 'function') {
-      buttonEl.addEventListener('click', () => { onCheck(); });
-    }
-    if (clearEl && typeof clearEl.addEventListener === 'function') {
-      clearEl.addEventListener('click', () => { onClear(); });
-    }
+
+    if (checkEl) checkEl.addEventListener('click', onCheckClick);
+    if (clearEl) clearEl.addEventListener('click', onClearClick);
 
     return {
-      onCheck,
-      onClear,
-      detach() {
+      onCheck: onCheck,
+      onClear: onClear,
+      detach: function () {
         setBusy(false);
       }
     };
   }
 
-  const api = { attachLaunchUi, ensureCard, CARD_ID, COUNTS };
+  var api = { attachLaunchUi: attachLaunchUi, ensureCard: ensureCard, CARD_ID: CARD_ID };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
   root.DaymarkLaunchUi = api;
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const boot = () => attachLaunchUi({ document: document, window: window });
+    var boot = function () { api.attachLaunchUi({}); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   }

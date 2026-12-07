@@ -139,6 +139,9 @@ tests/name-stats-ui.test.js
 tests/card-draw-logic.test.js
 tests/card-draw-ui.test.js
 tests/card-draw-contract.test.js
+tests/launch-logic.test.js
+tests/launch-ui.test.js
+tests/launch-contract.test.js
 tests/nightly-placeholder-guard.test.js
 tests/onthisday-logic.test.js
 tests/onthisday-ui.test.js

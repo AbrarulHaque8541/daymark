@@ -1,273 +1,274 @@
 (function (root) {
   'use strict';
 
-  // Keyless rocket-launch schedule for the Daymark web prototype, powered by
-  // the public Launch Library 2 API (ll.thespacedevs.com, no API key, no
-  // account, no maintainer backend). Mirrors crypto-logic.js: pure functions,
-  // no DOM, no storage. The request is HTTPS-only, timeout-guarded and read
-  // through the shared bounded response reader. Nothing is saved on this
-  // device, and there are no timers or polling: the card only asks the
-  // network when the user taps Check.
+  // Keyless next-rocket-launch glance card for the Daymark web prototype,
+  // powered by the free public Launch Library 2 API at
+  // ll.thespacedevs.com (no API key, no account, no maintainer backend).
+  // Stateless like card-draw-logic.js: no DOM, no storage, so it is directly
+  // unit-testable and safe to reuse. One tap shows the next upcoming launch
+  // as a short countdown, for a small moment of wonder between tasks.
+  //
+  // The parser is fail-closed: only a list-mode payload with exactly one
+  // launch whose name, status and NET timestamp match the documented
+  // Launch Library 2 shapes is accepted. Only images hosted on the
+  // thespacedevs-prod.nyc3.digitaloceanspaces.com/media/ space render;
+  // anything else degrades to no image. Nothing foreign-origin ever renders.
+  var MAX_LINK_CHARS = 300;
+  var API_BASE = 'https://ll.thespacedevs.com';
+  var SITE_URL = 'https://thespacedevs.com/llapi/';
+  var IMAGE_PREFIX = 'https://thespacedevs-prod.nyc3.digitaloceanspaces.com/media/';
 
-  const responseBodyApi = root.DaymarkResponseBody
-    || (typeof require === 'function' ? require('./response-body-logic.js') : null);
+  var CAPS = {
+    name: 120,
+    lsp: 80,
+    mission: 200,
+    pad: 80,
+    location: 120,
+    status: 60,
+    timestamp: 32
+  };
 
-  const LAUNCH_ENDPOINT = 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/';
-  const DEFAULT_TIMEOUT_MS = 10000;
-  const MAX_JSON_BYTES = 256 * 1024;
-  const MAX_JSON_CHARS = MAX_JSON_BYTES;
-  const MIN_COUNT = 1;
-  const MAX_COUNT = 10;
-  const MAX_LAUNCHES = 8;
-  const MAX_NAME_CHARS = 200;
-  const MAX_FIELD_CHARS = 120;
+  var api = {
+    mechanism: 'bounded fetch',
+    endpointBase: API_BASE,
+    endpointUrl: API_BASE,
+    siteUrl: SITE_URL,
+    imagePrefix: IMAGE_PREFIX,
+    maxPayloadBytes: 256 * 1024,
+    maxLinkChars: MAX_LINK_CHARS,
+    caps: CAPS,
+    launchUrl: API_BASE + '/2.2.0/launch/upcoming/?limit=1&mode=list&hide_recent_previous=true',
+    isIsoUtc: isIsoUtc,
+    parsesIsoMs: parseIsoMs,
+    sanitizesLaunchImage: sanitizeLaunchImage,
+    truncatesWithHonesty: truncateWithHonesty,
+    describesCountdown: describeCountdown,
+    parsesLaunch: parseLaunch,
+    classifiesError: classifyLaunchError,
+    fetchesLaunch: fetchLaunch
+  };
 
-  function hasControlCharacter(value) {
-    for (let index = 0; index < value.length; index += 1) {
-      const code = value.charCodeAt(index);
-      if (code < 32 || code === 127) return true;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  root.DaymarkLaunch = api;
+
+  function truncateWithHonesty(text, maxChars) {
+    if (typeof text !== 'string') return { text: '', truncated: false };
+    if (text.length <= maxChars) return { text: text, truncated: false };
+    return { text: text.slice(0, maxChars), truncated: true };
+  }
+
+  function isDigit(character) {
+    return character >= '0' && character <= '9';
+  }
+
+  // Launch Library 2 NET timestamps are ISO 8601 in UTC, in the exact shape
+  // YYYY-MM-DDTHH:MM:SSZ. Anything looser is rejected outright.
+  function isIsoUtc(value) {
+    if (typeof value !== 'string' || value.length !== 20) return false;
+    if (value.charAt(4) !== '-' || value.charAt(7) !== '-') return false;
+    if (value.charAt(10) !== 'T' || value.charAt(19) !== 'Z') return false;
+    if (value.charAt(13) !== ':' || value.charAt(16) !== ':') return false;
+    var pieces = [
+      value.slice(0, 4), value.slice(5, 7), value.slice(8, 10),
+      value.slice(11, 13), value.slice(14, 16), value.slice(17, 19)
+    ];
+    for (var i = 0; i < pieces.length; i += 1) {
+      var piece = pieces[i];
+      if (!isDigit(piece.charAt(0)) || !isDigit(piece.charAt(1))) return false;
     }
-    return false;
+    var month = Number(pieces[1]);
+    var day = Number(pieces[2]);
+    var hour = Number(pieces[3]);
+    var minute = Number(pieces[4]);
+    var second = Number(pieces[5]);
+    if (month < 1 || month > 12) return false;
+    if (day < 1 || day > 31) return false;
+    if (hour > 23 || minute > 59 || second > 59) return false;
+    return true;
   }
 
-  function normalizeCount(value) {
-    const parsed = typeof value === 'number' ? value : Number(String(value == null ? '' : value).trim());
-    if (!Number.isInteger(parsed) || parsed < MIN_COUNT || parsed > MAX_COUNT) return null;
-    return parsed;
+  function parseIsoMs(value) {
+    if (!isIsoUtc(value)) return NaN;
+    var year = Number(value.slice(0, 4));
+    var month = Number(value.slice(5, 7));
+    var day = Number(value.slice(8, 10));
+    var hour = Number(value.slice(11, 13));
+    var minute = Number(value.slice(14, 16));
+    var second = Number(value.slice(17, 19));
+    var ms = Date.UTC(year, month - 1, day, hour, minute, second);
+    if (!isFinite(ms)) return NaN;
+    // Reject round-trip drift so e.g. Feb 30 never produces a shifted date.
+    var probe = new Date(ms);
+    if (probe.getUTCFullYear() !== year
+      || probe.getUTCMonth() !== month - 1
+      || probe.getUTCDate() !== day) return NaN;
+    return ms;
   }
 
-  // Truncate a long API string to a hard cap and say so honestly, so no
-  // unbounded text ever reaches the page.
-  function capText(value, cap) {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    if (!trimmed || hasControlCharacter(trimmed)) return null;
-    if (trimmed.length <= cap) return { text: trimmed, truncated: false };
-    return { text: trimmed.slice(0, cap), truncated: true };
-  }
-
-  function buildLaunchesUrl(count) {
-    const parsed = normalizeCount(count);
-    if (!parsed) {
-      throw new Error('Pick a launch count between 1 and 10.');
+  // Only the pinned thespacedevs media space is allowed to render.
+  function sanitizeLaunchImage(value) {
+    if (typeof value !== 'string') return { text: '', truncated: false };
+    var trimmed = value.trim();
+    if (trimmed.indexOf(IMAGE_PREFIX) !== 0 || trimmed.length <= IMAGE_PREFIX.length) {
+      return { text: '', truncated: false };
     }
-    return LAUNCH_ENDPOINT + '?limit=' + parsed;
+    var safe = truncateWithHonesty(trimmed, MAX_LINK_CHARS);
+    return { text: safe.text, truncated: safe.truncated };
   }
 
-  function readField(value, cap) {
-    const capped = capText(value, cap);
-    return capped ? capped.text : '';
+  function describeCountdown(netMs, nowMs) {
+    if (!isFinite(netMs) || !isFinite(nowMs)) return '';
+    var deltaSeconds = Math.floor((netMs - nowMs) / 1000);
+    if (deltaSeconds <= 0) return 'underway or complete';
+    var days = Math.floor(deltaSeconds / 86400);
+    var hours = Math.floor((deltaSeconds % 86400) / 3600);
+    var minutes = Math.floor((deltaSeconds % 3600) / 60);
+    if (days >= 2) return 'T-minus ' + days + ' days ' + hours + ' hours';
+    if (days >= 1) return 'T-minus ' + days + ' day ' + hours + ' hours ' + minutes + ' minutes';
+    if (hours >= 1) return 'T-minus ' + hours + ' hours ' + minutes + ' minutes';
+    return 'T-minus ' + minutes + ' minutes';
   }
 
-  // Plain-words status line from the API status abbreviation. Unknown or
-  // missing abbreviations fall back to the raw value, never a guess.
-  function describeStatus(abbrev) {
-    if (typeof abbrev !== 'string' || !abbrev.trim()) return 'Status unknown';
-    const key = abbrev.trim();
-    if (key === 'Go') return 'On schedule';
-    if (key === 'TBC' || key === 'TBD') return 'Date not final yet';
-    if (key === 'Hold') return 'On hold';
-    if (key === 'Success') return 'Already flown';
-    return 'Reported as ' + key;
-  }
-
-  // Deterministic UTC time text: YYYY-MM-DD HH:MM UTC, or null when the API
-  // date cannot be trusted.
-  function formatLaunchTime(net) {
-    if (typeof net !== 'string' || !net.trim()) return null;
-    const parsed = new Date(net.trim());
-    if (isNaN(parsed.getTime())) return null;
-    const pad = (n) => (n < 10 ? '0' + n : '' + n);
-    return parsed.getUTCFullYear() + '-' + pad(parsed.getUTCMonth() + 1) + '-'
-      + pad(parsed.getUTCDate()) + ' ' + pad(parsed.getUTCHours()) + ':'
-      + pad(parsed.getUTCMinutes()) + ' UTC';
-  }
-
-  function parseLaunches(payload, requestedCount) {
-    if (!payload || typeof payload !== 'object' || !Array.isArray(payload.results)) {
-      throw new Error('The launch-schedule response is malformed.');
+  function parseLaunch(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new Error('The launch response was malformed.');
     }
-    const want = normalizeCount(requestedCount);
-    const limit = want ? Math.min(want, MAX_LAUNCHES) : MAX_LAUNCHES;
-    const launches = [];
-    let truncatedFields = 0;
-    for (let index = 0; index < payload.results.length && launches.length < limit; index += 1) {
-      const item = payload.results[index];
-      if (!item || typeof item !== 'object') continue;
-      const nameCapped = capText(item.name, MAX_NAME_CHARS);
-      if (!nameCapped) continue;
-      if (nameCapped.truncated) truncatedFields += 1;
-      const provider = readField(
-        item.launch_service_provider && typeof item.launch_service_provider === 'object'
-          ? item.launch_service_provider.name
-          : '',
-        MAX_FIELD_CHARS
-      );
-      const rocket = readField(
-        item.rocket && typeof item.rocket === 'object'
-          && item.rocket.configuration && typeof item.rocket.configuration === 'object'
-          ? item.rocket.configuration.name
-          : '',
-        MAX_FIELD_CHARS
-      );
-      const pad = readField(
-        item.pad && typeof item.pad === 'object'
-          && item.pad.location && typeof item.pad.location === 'object'
-          ? item.pad.location.name
-          : '',
-        MAX_FIELD_CHARS
-      );
-      const whenText = formatLaunchTime(item.net);
-      const status = item.status && typeof item.status === 'object' ? item.status.abbrev : '';
-      launches.push({
-        name: nameCapped.text,
-        provider: provider,
-        rocket: rocket,
-        pad: pad,
-        when: whenText,
-        whenText: whenText || 'No readable launch time',
-        statusAbbrev: typeof status === 'string' ? status.trim() : '',
-        statusText: describeStatus(status)
-      });
+    if (!Array.isArray(payload.results) || payload.results.length !== 1) {
+      throw new Error('The launch response was malformed.');
     }
-    if (!launches.length) {
-      throw new Error('No readable upcoming launches in the response.');
+    var record = payload.results[0];
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new Error('The launch response was malformed.');
     }
-    return { launches: launches, truncatedFields: truncatedFields };
+    var name = truncateWithHonesty(requireCleanText(record.name, 1), CAPS.name);
+    var status = record.status;
+    if (!status || typeof status !== 'object' || Array.isArray(status)) {
+      throw new Error('The launch response was malformed.');
+    }
+    var statusName = truncateWithHonesty(requireCleanText(status.name, 1), CAPS.status);
+    var net = record.net;
+    if (!isIsoUtc(net)) throw new Error('The launch response was malformed.');
+    var netMs = parseIsoMs(net);
+    if (!isFinite(netMs)) throw new Error('The launch response was malformed.');
+    var lsp = optionalCleanText(record.lsp_name, CAPS.lsp);
+    var mission = optionalCleanText(record.mission, CAPS.mission);
+    var pad = optionalCleanText(record.pad, CAPS.pad);
+    var location = optionalCleanText(record.location, CAPS.location);
+    var image = sanitizeLaunchImage(record.image);
+    return {
+      name: name.text,
+      nameTruncated: name.truncated,
+      status: statusName.text,
+      statusTruncated: statusName.truncated,
+      lsp: lsp.text,
+      lspTruncated: lsp.truncated,
+      mission: mission.text,
+      missionTruncated: mission.truncated,
+      pad: pad.text,
+      padTruncated: pad.truncated,
+      location: location.text,
+      locationTruncated: location.truncated,
+      net: net,
+      netMs: netMs,
+      image: image.text,
+      imageTruncated: image.truncated,
+      siteUrl: SITE_URL
+    };
   }
 
-  // Plain words for the failures a keyless public API call can hit. The free
-  // Launch Library interface is rate limited, so 429 must be explained.
+  function requireCleanText(value, minChars) {
+    if (typeof value !== 'string') throw new Error('The launch response was malformed.');
+    if (value.length < minChars) throw new Error('The launch response was malformed.');
+    if (value !== value.trim()) throw new Error('The launch response was malformed.');
+    for (var i = 0; i < value.length; i += 1) {
+      var code = value.charCodeAt(i);
+      if (code < 32 || code === 127) throw new Error('The launch response was malformed.');
+    }
+    return value;
+  }
+
+  function optionalCleanText(value, maxChars) {
+    if (value === null || value === undefined) return { text: '', truncated: false };
+    var clean = requireCleanText(value, 1);
+    return truncateWithHonesty(clean, maxChars);
+  }
+
   function classifyLaunchError(error) {
-    const message = error && error.message ? String(error.message) : '';
-    if (message.indexOf('HTTP 429') !== -1 || message.indexOf('HTTP 403') !== -1) {
-      return 'The public launch service limited this request. Wait a few minutes and try again.';
+    var message = error && error.message ? String(error.message) : '';
+    if (message.indexOf('HTTP 403') !== -1 || message.indexOf('HTTP 429') !== -1) {
+      return 'The launch library limited this request. Try again in a moment.';
+    }
+    if (message.indexOf('HTTP 404') !== -1) {
+      return 'The launch endpoint could not be found. Try again in a moment.';
     }
     if (message.indexOf('HTTP 4') === 0) {
-      return 'The launch service rejected the request (' + message + '). Try a smaller launch count.';
+      return 'The launch library rejected the request (' + message + ')';
     }
     if (message.indexOf('HTTP 5') === 0) {
-      return 'The launch service had a server problem (' + message + '). Try again in a moment.';
+      return 'The launch library had a server problem. Try again in a moment.';
     }
     if (message.indexOf('timed out') !== -1) {
       return 'The request timed out. Check your connection and try again.';
     }
+    if (message.indexOf('malformed') !== -1) {
+      return 'The launch response could not be read. Try again in a moment.';
+    }
     if (message.indexOf('too large') !== -1) {
-      return 'The launch response was too large to read safely. Try a smaller launch count.';
+      return 'The launch response was too large to read safely. Try again later.';
+    }
+    if (message.indexOf('unavailable in this environment') !== -1) {
+      return 'The launch glance is unavailable in this environment.';
     }
     return null;
   }
 
-  function timersUsable() {
+  async function fetchLaunch(fetch) {
+    if (typeof fetch !== 'function') throw new Error('fetch is unavailable in this environment.');
+    var url = api.launchUrl;
+    var response = null;
     try {
-      const id = root.setTimeout(() => {}, 1);
-      if (typeof root.clearTimeout === 'function') root.clearTimeout(id);
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  async function fetchJson(url, fetchImpl, timeoutMs) {
-    if (typeof fetchImpl !== 'function') throw new Error('fetch unavailable');
-    const duration = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
-    const usableTimers = timersUsable();
-    let timedOut = false;
-    let activeReader = null;
-    const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
-    let timer = null;
-    let timeout = null;
-    if (usableTimers && typeof root.clearTimeout === 'function') {
-      timeout = new Promise((resolve, reject) => {
-        timer = root.setTimeout(() => {
-          timedOut = true;
-          if (controller) controller.abort();
-          if (activeReader && typeof activeReader.cancel === 'function') {
-            try {
-              const cancellation = activeReader.cancel();
-              if (cancellation && typeof cancellation.catch === 'function') cancellation.catch(() => {});
-            } catch (error) { /* cancellation is best-effort */ }
-          }
-          reject(new Error('The launch request timed out.'));
-        }, duration);
-      });
-    }
-    const request = (async () => {
-      const response = await fetchImpl(url, {
-        signal: controller ? controller.signal : undefined,
-        cache: 'no-store',
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        redirect: 'error',
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'unknown'));
-      if (!responseBodyApi || typeof responseBodyApi.readBoundedText !== 'function') {
-        throw new Error('The bounded response reader is unavailable.');
+      response = await fetch(url, { cache: 'no-store' });
+      if (!response || typeof response !== 'object') {
+        throw new Error('The launch request returned no response.');
       }
-      const text = await responseBodyApi.readBoundedText(response, {
-        maxBytes: MAX_JSON_BYTES,
-        maxChars: MAX_JSON_CHARS,
-        tooLargeMessage: 'The launch response was too large to read safely.',
+      if (!response.ok) throw new Error('HTTP ' + String(response.status));
+      var responseBodyModule = (typeof require === 'function')
+        ? require('./response-body-logic.js')
+        : (root.DaymarkResponseBody || null);
+      var readBoundedText = responseBodyModule && typeof responseBodyModule.readBoundedText === 'function'
+        ? responseBodyModule.readBoundedText
+        : null;
+      if (!readBoundedText) throw new Error('The launch response could not be read.');
+      var text = await readBoundedText(response, {
+        maxBytes: api.maxPayloadBytes,
+        tooLargeMessage: 'The launch response was too large to read safely. Try again later.',
         malformedMessage: 'The launch response was malformed.',
-        streamRequiredMessage: 'This browser cannot read launch responses with the required size limit.',
         timeoutMessage: 'The launch request timed out.',
-        controller: controller,
-        isTimedOut: () => timedOut,
-        onReader: (reader) => { activeReader = reader; }
+        streamRequiredMessage: 'The launch response could not be read.'
       });
-      if (timedOut) throw new Error('The launch request timed out.');
-      try {
-        return JSON.parse(text);
-      } catch (error) {
+      var payload;
+      try { payload = JSON.parse(text); } catch (error) {
         throw new Error('The launch response was malformed.');
       }
-    })();
-    try {
-      return timeout ? await Promise.race([request, timeout]) : await request;
+      var record = parseLaunch(payload);
+      record.url = url;
+      return record;
+    } catch (error) {
+      var friendly = classifyLaunchError(error);
+      if (friendly === null) throw error;
+      var typed = new Error(friendly);
+      typed.originalMessage = error && error.message ? String(error.message) : '';
+      throw typed;
     } finally {
-      if (timer !== null && typeof root.clearTimeout === 'function') root.clearTimeout(timer);
+      if (response && response.body && typeof response.body.cancel === 'function') {
+        try {
+          var cancellation = response.body.cancel();
+          if (cancellation && typeof cancellation.catch === 'function') cancellation.catch(function () {});
+        } catch (error) {
+          // the caller already has its answer; the stream cleanup is best-effort
+        }
+      }
     }
   }
-
-  async function fetchUpcomingLaunches(count, fetchImpl, options) {
-    if (typeof fetchImpl !== 'function') throw new Error('fetch unavailable');
-    const opts = options || {};
-    const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
-    const now = typeof opts.now === 'function' ? opts.now : () => new Date().toISOString();
-    const parsedCount = normalizeCount(count);
-    if (!parsedCount) throw new Error('Pick a launch count between 1 and 10.');
-    const payload = await fetchJson(buildLaunchesUrl(parsedCount), fetchImpl, timeoutMs);
-    const parsed = parseLaunches(payload, parsedCount);
-    return {
-      version: 1,
-      count: parsedCount,
-      launches: parsed.launches,
-      truncatedFields: parsed.truncatedFields,
-      fetchedAt: now()
-    };
-  }
-
-  const api = {
-    normalizeCount,
-    buildLaunchesUrl,
-    capText,
-    describeStatus,
-    formatLaunchTime,
-    parseLaunches,
-    classifyLaunchError,
-    fetchJson,
-    fetchUpcomingLaunches,
-    MIN_COUNT,
-    MAX_COUNT,
-    MAX_LAUNCHES,
-    MAX_NAME_CHARS,
-    MAX_FIELD_CHARS,
-    MAX_JSON_BYTES,
-    MAX_JSON_CHARS,
-    DEFAULT_TIMEOUT_MS,
-    LAUNCH_ENDPOINT
-  };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.DaymarkLaunch = api;
-})(globalThis);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
