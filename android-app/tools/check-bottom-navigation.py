@@ -5,6 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTIVITY = (ROOT / "app/src/main/java/com/abrar/daymark/MainActivity.java").read_text(encoding="utf-8")
+TOOLS_POLICY = (ROOT / "app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java").read_text(encoding="utf-8")
 checks = 0
 
 
@@ -73,8 +74,17 @@ check('Button chooseProvider = compactButton("Choose search provider"' not in AC
       "Browser home must not show redundant provider CTA")
 check("Arrays.asList(browserHomeButton, browserTabButton, browserOverflowButton)" in ACTIVITY,
       "Browser toolbar should keep only essential compact controls")
-check('"Save page as task", "Back", "Forward", "Reload"' in ACTIVITY,
+# Owner decision #222 keeps Back / Forward / Reload out of the compact toolbar and inside the
+# browser overflow sheet. The sheet is now grouped and policy-driven, so the controls are pinned
+# by their action ids in the policy and by their dispatch in the host, not by a flat list index.
+check('"back"' in TOOLS_POLICY and '"forward"' in TOOLS_POLICY and '"reload"' in TOOLS_POLICY,
       "Navigation controls must remain reachable in overflow")
+check('"save_as_task"' in TOOLS_POLICY,
+      "Save page as task must remain reachable in overflow")
+check('case "back":' in ACTIVITY and 'case "forward":' in ACTIVITY and 'case "reload":' in ACTIVITY,
+      "Navigation controls must remain reachable in overflow")
+check('case "save_as_task":' in ACTIVITY,
+      "Save page as task must remain reachable in overflow")
 check("syncBottomNavSelection();" in ACTIVITY, "syncBottomNavSelection must be called in syncModeUi")
 check("Tasks page, selected." in ACTIVITY, "Tasks selected accessibility description missing")
 check("Web browser page, selected." in ACTIVITY, "Web selected accessibility description missing")
