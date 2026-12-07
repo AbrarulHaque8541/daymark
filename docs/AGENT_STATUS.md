@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T161220Z (v1.8 production release verified: run 45954677286 success, signed APK SHA-31dd1d35…, signer pin confirmed; notification detailing in the released build)](./CURRENT_STATUS_20261207T161220Z.md)
+
 - [Daymark engineering status — 20261207T154846Z (Cycle A: card-draw glass press + success flash + image polish)](./CURRENT_STATUS_20261207T154846Z.md)
 
 - [Daymark engineering status — 20261207T043302Z (keyless card-draw glance card, branch feat/card-draw-card-vibe-20261207)](./CURRENT_STATUS_20261207T043302Z.md)
