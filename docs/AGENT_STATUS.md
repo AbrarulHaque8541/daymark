@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261208T044000Z (Cycle B: elevation polish integrated into styles.css; full restore still needed from bf2bcf6)](./CURRENT_STATUS_20261208T044000Z.md)
+
 - [Daymark engineering status — 20261208T034000Z (Cycle B: elevation polish additive CSS; styles.css needs restore from bf2bcf6)](./CURRENT_STATUS_20261208T034000Z.md)
 
 - [Daymark engineering status — 20261208T021000Z (Cycle B: elevation glass press feedback)](./CURRENT_STATUS_20261208T021000Z.md)
