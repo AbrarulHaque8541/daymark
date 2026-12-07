@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T203616Z (Cycle A: merged PR #1002 browser tools sheet + elevation glass polish)](./CURRENT_STATUS_20261207T203616Z.md)
+
 - [Daymark engineering status — 20261207T200000Z (Cycle A: resolved merge conflict on PR #1002)](./CURRENT_STATUS_20261207T200000Z.md)
 
 - [Daymark engineering status — 20261207T171200Z (browser tools sheet finished: grouped, policy-driven browser overflow; the four old flat-list guards replaced by stricter action-id chain checks)](./CURRENT_STATUS_20261207T171200Z.md)
