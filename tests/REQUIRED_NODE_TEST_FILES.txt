@@ -165,6 +165,9 @@ tests/releases-logic.test.js
 tests/releases-ui.test.js
 tests/dictionary-logic.test.js
 tests/dictionary-ui.test.js
+tests/elevation-logic.test.js
+tests/elevation-ui.test.js
+tests/elevation-contract.test.js
 tests/repeat-contract.test.js
 tests/repeat-logic.test.js
 tests/response-body-logic.test.js
