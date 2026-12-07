@@ -11,7 +11,15 @@ smoke = (root / "tools/BrowserDiagnosticsSmoke.java").read_text(encoding="utf-8"
 menu = activity.split("private void showBrowserOverflowMenu", 1)[1].split(
     "private void importExtensionFromUri", 1
 )[0]
-assert '"Diagnostics"' in menu and "showBrowserDiagnosticsDialog()" in menu, \
+policy = (root / "app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java").read_text(encoding="utf-8")
+labels = (root / "app/src/main/java/com/abrar/daymark/BrowserToolsSheetLabels.java").read_text(encoding="utf-8")
+assert '"diagnostics"' in policy and 'case "diagnostics":' in labels \
+    and 'return "Diagnostics";' in labels, \
+    "the diagnostics action must stay in the browser tools policy with a visible label"
+assert "BrowserToolsSheetPolicy.actionsFor(group)" in menu \
+    and "BrowserToolsSheetLabels.label(actionId)" in menu, \
+    "the browser overflow menu must build its entries from the policy and label layer"
+assert 'case "diagnostics":' in menu and "showBrowserDiagnosticsDialog()" in menu, \
     "diagnostics must be discoverable from the browser overflow menu"
 assert "new BrowserDiagnostics()" in activity, "MainActivity must own a diagnostics recorder"
 assert activity.count("browserDiagnostics.record(") >= 10, \

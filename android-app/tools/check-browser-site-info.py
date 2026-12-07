@@ -12,9 +12,16 @@ site = activity.split("private void showBrowserSiteInfoDialog()", 1)[1].split(
     "private void toggleDesktopSite()", 1
 )[0]
 
-assert '"Site info"' in menu and "showBrowserSiteInfoDialog()" in menu, \
+policy = (root / "app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java").read_text(encoding="utf-8")
+labels = (root / "app/src/main/java/com/abrar/daymark/BrowserToolsSheetLabels.java").read_text(encoding="utf-8")
+assert '"site_info"' in policy and 'case "site_info":' in labels and 'return "Site info";' in labels, \
+    "the Site info action must stay in the browser tools policy with a visible label"
+assert "BrowserToolsSheetPolicy.actionsFor(group)" in menu \
+    and "BrowserToolsSheetLabels.label(actionId)" in menu, \
+    "the browser overflow menu must build its entries from the policy and label layer"
+assert 'case "site_info":' in menu and "showBrowserSiteInfoDialog()" in menu, \
     "the Site info action must be discoverable from browser actions"
-assert "case 10:" in menu and "setBrowserOnlineEnabled(false)" in menu, \
+assert 'case "online_toggle":' in menu and "setBrowserOnlineEnabled(false)" in menu, \
     "adding Site info must preserve the Turn off online browsing action"
 assert "BrowserAddress.isAllowedWebUrl(url)" in site, \
     "site information must only be shown for a validated web URL"

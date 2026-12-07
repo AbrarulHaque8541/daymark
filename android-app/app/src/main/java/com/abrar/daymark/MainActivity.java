@@ -3810,113 +3810,156 @@ public final class MainActivity extends Activity {
 
     private void showBrowserOverflowMenu(View anchor) {
         if (browserPrivacyDisclosure == null) browserPrivacyDisclosure = "";
-        final String[] actions = {
-                "New tab", "Find in page", "Reader mode", "Full-screen page",
-                "Share page", "Copy page URL", "Open in external browser", "Desktop site",
-                "Downloads", "Find media on page", "Extensions", "Site history",
-                "Privacy details", "Browser settings", "Site info", "Turn off online browsing",
-                "Diagnostics",
-                "Bookmark this page", "Bookmarks",
-                "Save page as task", "Back", "Forward", "Reload"
-        };
+        // The overflow menu used to be one flat 23-item list, which was impossible to scan.
+        // It is now a grouped sheet (Page / Find / Library / Privacy / Navigation) driven by
+        // BrowserToolsSheetPolicy, so the wording and the grouping live in one place.
+        // Group headers are labels, not actions: they are drawn dimmed and do nothing when
+        // tapped, because a row that looks tappable but is not is exactly the dead-end
+        // this pass removed elsewhere.
+        final ArrayList<String> actionIds = new ArrayList<>();
+        final ArrayList<String> labels = new ArrayList<>();
+        for (BrowserToolsSheetPolicy.Group group : BrowserToolsSheetPolicy.groupsInOrder()) {
+            labels.add(group.title);
+            actionIds.add(null);
+            for (String actionId : BrowserToolsSheetPolicy.actionsFor(group)) {
+                labels.add(BrowserToolsSheetLabels.label(actionId));
+                actionIds.add(actionId);
+            }
+        }
         new AlertDialog.Builder(this)
-                .setTitle("Browser actions")
-                .setItems(actions, (dialog, which) -> {
-                    switch (which) {
-                        case 0:
-                            requestNewBrowserTab();
-                            break;
-                        case 1:
-                            showFindInPageDialog();
-                            break;
-                        case 2:
-                            openReaderMode();
-                            break;
-                        case 3:
-                            openFullScreenWebView();
-                            break;
-                        case 4:
-                            shareCurrentBrowserUrl();
-                            break;
-                        case 5:
-                            copyCurrentBrowserUrl();
-                            break;
-                        case 6:
-                            openCurrentBrowserExternally();
-                            break;
-                        case 7:
-                            toggleDesktopSite();
-                            break;
-                        case 8:
-                            showBrowserDownloadsDialog();
-                            break;
-                        case 9:
-                            findMediaOnPage();
-                            break;
-                        case 10:
-                            showBrowserExtensionsManager();
-                            break;
-                        case 11:
-                            showBrowserHistoryDialog();
-                            break;
-                        case 12:
-                            showInfo("Privacy & connection details", browserPrivacyDisclosure);
-                            break;
-                        case 13:
-                            showBrowserSettingsDialog();
-                            break;
-                        case 14:
-                            showBrowserSiteInfoDialog();
-                            break;
-                        case 15:
-                            if (browserNetworkPolicy.isOnlineEnabled()) {
-                                setBrowserOnlineEnabled(false);
-                                showToast("Online browsing is off. Pages and tabs were closed.");
-                            } else {
-                                showToast("Online browsing is already off.");
-                            }
-                            break;
-                        case 16:
-                            showBrowserDiagnosticsDialog();
-                            break;
-                        case 17:
-                            bookmarkCurrentBrowserPage();
-                            break;
-                        case 18:
-                            showBrowserBookmarksDialog();
-                            break;
-                        case 19:
-                            saveCurrentPageAsTask();
-                            break;
-                        case 20:
-                            // The navigation controls live in this menu (#222), so they have to
-                            // say so when there is nothing to navigate to. They used to swallow
-                            // the tap with no feedback at all.
-                            if (browserWebView != null && browserWebView.canGoBack()) {
-                                browserWebView.goBack();
-                            } else {
-                                showBrowserStatus("There is no earlier page to go back to.");
-                            }
-                            break;
-                        case 21:
-                            if (browserWebView != null && browserWebView.canGoForward()) {
-                                browserWebView.goForward();
-                            } else {
-                                showBrowserStatus("There is no later page to go forward to.");
-                            }
-                            break;
-                        case 22:
-                            if (browserWebView != null) {
-                                if (browserWebView.getUrl() != null && browserWebView.getProgress() < 100) browserWebView.stopLoading();
-                                else browserWebView.reload();
-                            } else {
-                                showBrowserStatus("No web page is open yet.");
-                            }
-                            break;
-                        default:
-                            break;
+                .setTitle("Browser tools")
+                .setAdapter(new ArrayAdapter<String>(this,
+                        android.R.layout.simple_list_item_1, labels) {
+                    @Override
+                    public boolean areAllItemsEnabled() {
+                        return false;
                     }
+
+                    @Override
+                    public boolean isEnabled(int position) {
+                        return position >= 0 && position < actionIds.size()
+                                && actionIds.get(position) != null;
+                    }
+
+                    @Override
+                    public View getView(int position, View convertView, ViewGroup parent) {
+                        View view = super.getView(position, convertView, parent);
+                        if (!(view instanceof TextView)) return view;
+                        TextView row = (TextView) view;
+                        boolean header = position < 0 || position >= actionIds.size()
+                                || actionIds.get(position) == null;
+                        row.setTextSize(15 * textScale);
+                        row.setTextColor(header ? palette.muted : palette.text);
+                        row.setTypeface(Typeface.defaultFromStyle(header ? Typeface.BOLD : Typeface.NORMAL));
+                        row.setAlpha(header ? 0.9f : 1f);
+                        row.setEnabled(!header);
+                        return row;
+                    }
+                }, (dialog, which) -> {
+                    if (which < 0 || which >= actionIds.size()) return;
+                    String actionId = actionIds.get(which);
+                    if (actionId == null) return;
+                    dispatchBrowserToolAction(actionId);
                 }).show();
+    }
+
+    /** Dispatches a BrowserToolsSheetPolicy action id to the existing host handlers. */
+    private void dispatchBrowserToolAction(String actionId) {
+        if (actionId == null) return;
+        switch (actionId) {
+            case "new_tab":
+                requestNewBrowserTab();
+                break;
+            case "find_in_page":
+                showFindInPageDialog();
+                break;
+            case "reader_mode":
+                openReaderMode();
+                break;
+            case "full_screen":
+                openFullScreenWebView();
+                break;
+            case "share":
+                shareCurrentBrowserUrl();
+                break;
+            case "copy_url":
+                copyCurrentBrowserUrl();
+                break;
+            case "open_external":
+                openCurrentBrowserExternally();
+                break;
+            case "desktop_site":
+                toggleDesktopSite();
+                break;
+            case "downloads":
+                showBrowserDownloadsDialog();
+                break;
+            case "find_media":
+                findMediaOnPage();
+                break;
+            case "extensions":
+                showBrowserExtensionsManager();
+                break;
+            case "site_history":
+                showBrowserHistoryDialog();
+                break;
+            case "privacy_details":
+                showInfo("Privacy & connection details", browserPrivacyDisclosure);
+                break;
+            case "browser_settings":
+                showBrowserSettingsDialog();
+                break;
+            case "site_info":
+                showBrowserSiteInfoDialog();
+                break;
+            case "online_toggle":
+                if (browserNetworkPolicy.isOnlineEnabled()) {
+                    setBrowserOnlineEnabled(false);
+                    showToast("Online browsing is off. Pages and tabs were closed.");
+                } else {
+                    showToast("Online browsing is already off.");
+                }
+                break;
+            case "diagnostics":
+                showBrowserDiagnosticsDialog();
+                break;
+            case "bookmark_page":
+                bookmarkCurrentBrowserPage();
+                break;
+            case "bookmarks":
+                showBrowserBookmarksDialog();
+                break;
+            case "save_as_task":
+                saveCurrentPageAsTask();
+                break;
+            case "back":
+                // The navigation controls live in this menu (#222), so they have to
+                // say so when there is nothing to navigate to. They used to swallow
+                // the tap with no feedback at all.
+                if (browserWebView != null && browserWebView.canGoBack()) {
+                    browserWebView.goBack();
+                } else {
+                    showBrowserStatus("There is no earlier page to go back to.");
+                }
+                break;
+            case "forward":
+                if (browserWebView != null && browserWebView.canGoForward()) {
+                    browserWebView.goForward();
+                } else {
+                    showBrowserStatus("There is no later page to go forward to.");
+                }
+                break;
+            case "reload":
+                if (browserWebView != null) {
+                    if (browserWebView.getUrl() != null && browserWebView.getProgress() < 100) browserWebView.stopLoading();
+                    else browserWebView.reload();
+                } else {
+                    showBrowserStatus("No web page is open yet.");
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     /**

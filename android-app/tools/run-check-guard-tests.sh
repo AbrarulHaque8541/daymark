@@ -119,6 +119,13 @@ python3 "$ROOT/tools/check-browser-history.py" "$ROOT" >/dev/null
 echo "PASS meta: check-browser-history.py passes on current source"
 expect_fail_after_removal check-browser-history.py "BrowserHistory.filter(history, query)" "$ACTIVITY" "$ROOT"
 expect_fail_after_removal check-browser-history.py "BrowserHistory.remove(" "$ACTIVITY" "$ROOT"
+# The browser overflow must stay a grouped, policy-driven sheet: dropping the policy wiring,
+# the label wiring or a single action must fail the guards that protect discoverability.
+expect_fail_after_removal check-browser-tools-sheet-wiring.py "BrowserToolsSheetPolicy" "$ACTIVITY"
+expect_fail_after_removal check-browser-tools-sheet-wiring.py "BrowserToolsSheetLabels" "$ACTIVITY"
+expect_fail_after_removal check-browser-downloads-shortcut.py '"downloads"' "$ROOT/app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java" "$ROOT"
+expect_fail_after_removal check-browser-site-info.py '"site_info"' "$ROOT/app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java" "$ROOT"
+expect_fail_after_removal check-browser-diagnostics.py '"diagnostics"' "$ROOT/app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java" "$ROOT"
 # The HTTP warning must be runtime-wired, not merely defined by a policy helper.
 expect_fail_after_removal check-browser-http-policy.py "BrowserHttpPolicy.isHttp(url)" "$ACTIVITY" "$ROOT"
 expect_fail_after_removal check-browser-http-policy.py "Not encrypted: this HTTP page has no transport security." "$ACTIVITY" "$ROOT"

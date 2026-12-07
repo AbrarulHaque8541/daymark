@@ -60,6 +60,8 @@ python3 ./tools/check-schema-v1-fixture.py "$ROOT"
 python3 ./tools/check-browser-site-info.py "$ROOT"
 python3 ./tools/check-browser-history.py "$ROOT"
 python3 ./tools/check-browser-http-policy.py "$ROOT"
+# The browser overflow must use the grouped BrowserToolsSheetPolicy sheet, not a flat list.
+python3 ./tools/check-browser-tools-sheet-wiring.py
 python3 ./tools/check-updater-https-only.py "$ROOT"
 python3 ./tools/test-updater-https-guard.py
 python3 ./tools/check-browser-diagnostics.py "$ROOT"

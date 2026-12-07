@@ -1,3 +1,5 @@
+- [Daymark engineering status — 20261207T171200Z (browser tools sheet finished: grouped, policy-driven browser overflow; the four old flat-list guards replaced by stricter action-id chain checks)](./CURRENT_STATUS_20261207T171200Z.md)
+
 - [Daymark engineering status — 20261207T163500Z (keyless elevation glance card, branch feat/elevation-card-vibe-20261207)](./CURRENT_STATUS_20261207T163500Z.md)
 
 - [Daymark engineering status — 20261207T161220Z (v1.8 production release verified: run 45954677286 success, signed APK SHA-31dd1d35…, signer pin confirmed; notification detailing in the released build)](./CURRENT_STATUS_20261207T161220Z.md)
