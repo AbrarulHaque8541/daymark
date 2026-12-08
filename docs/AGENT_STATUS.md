@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261209T000700Z (Cycle A: origin glass polish linked via origin-polish.css)](./CURRENT_STATUS_20261209T000700Z.md)
 - [Daymark engineering status — 20261208T164447Z (fix(web): full index.html restore from CI-green 333e0af3 bytes after placeholder commits 9c4da55/c2158e28)](./CURRENT_STATUS_20261208T164447Z.md)
 - [Daymark engineering status — 20261208T044804 (keyless name-origin glance card, branch feat/origin-card-vibe-20261208)](./CURRENT_STATUS_20261208T044804.md)
 - [Daymark engineering status — 20261208T051500Z (Cycle A: full styles.css restore from bf2bcf6 + residual elevation glass polish)](./CURRENT_STATUS_20261208T051500Z.md)
