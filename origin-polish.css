@@ -1,0 +1,52 @@
+/* Origin glance card glass consistency polish (accent #16705f).
+   Reduced-motion safe; dark-mode aware.
+   Completes residual Cycle B UI polish for the keyless name-origin card.
+   Complements shared briefing-card and feed-status rules. */
+#origin-check:active, #origin-clear:active {
+  transform: scale(0.96);
+  background: rgba(22, 112, 95, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-check:active, #origin-clear:active {
+    transform: none;
+  }
+}
+
+/* Origin residual polish (Cycle B) */
+#origin-status.is-success {
+  color: var(--accent);
+  border-color: rgba(22, 112, 95, 0.35);
+  background: rgba(226, 240, 235, 0.65);
+  animation: origin-success-flash 1.1s ease-out;
+}
+@keyframes origin-success-flash {
+  0% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0.28); }
+  50% { box-shadow: 0 0 0 4px rgba(22, 112, 95, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-status.is-success { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+  #origin-status.is-success {
+    background: rgba(26, 58, 50, 0.45);
+    color: var(--accent-bright);
+  }
+}
+#origin-name:active, #origin-name:focus {
+  transform: scale(0.985);
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 3px rgba(22, 112, 95, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-name:active { transform: none; }
+}
+#origin-result .feed-list-item {
+  border-left: 3px solid rgba(22, 112, 95, 0.35);
+  padding-left: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  #origin-result .feed-list-item {
+    border-left-color: rgba(42, 143, 122, 0.5);
+  }
+}
