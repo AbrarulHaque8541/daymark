@@ -51,6 +51,7 @@
     input.setAttribute('maxlength', '40');
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('aria-label', 'Personal name to look up');
+    input.setAttribute('placeholder', 'e.g. Maria or Kenji');
     form.appendChild(input);
 
     const checkButton = doc.createElement('button');

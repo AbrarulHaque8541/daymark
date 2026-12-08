@@ -49,12 +49,31 @@
 @media (prefers-reduced-motion: reduce) {
   #origin-name:active { transform: none; }
 }
+#origin-name::placeholder {
+  color: rgba(22, 112, 95, 0.45);
+  opacity: 1;
+}
+@media (prefers-color-scheme: dark) {
+  #origin-name::placeholder {
+    color: rgba(42, 143, 122, 0.55);
+  }
+}
 #origin-result .feed-list-item {
   border-left: 3px solid rgba(22, 112, 95, 0.35);
   padding-left: 8px;
+  transition: background-color 0.15s ease;
+}
+#origin-result .feed-list-item:hover {
+  background: rgba(22, 112, 95, 0.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-result .feed-list-item { transition: none; }
 }
 @media (prefers-color-scheme: dark) {
   #origin-result .feed-list-item {
     border-left-color: rgba(42, 143, 122, 0.5);
+  }
+  #origin-result .feed-list-item:hover {
+    background: rgba(42, 143, 122, 0.12);
   }
 }
