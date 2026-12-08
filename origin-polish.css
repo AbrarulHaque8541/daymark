@@ -103,6 +103,18 @@
   }
 }
 
+/* Empty-state polish for no-prediction case */
+#origin-result.is-empty .feed-list-item {
+  font-style: italic;
+  opacity: 0.85;
+  border-left-color: rgba(22, 112, 95, 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  #origin-result.is-empty .feed-list-item {
+    border-left-color: rgba(42, 143, 122, 0.3);
+  }
+}
+
 /* Try sample button polish */
 #origin-sample {
   color: var(--accent);
