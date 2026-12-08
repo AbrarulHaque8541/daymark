@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261209T031000Z (Cycle B: origin Check button spinner + glass polish)](./CURRENT_STATUS_20261209T031000Z.md)
 - [Daymark engineering status — 20261209T021000Z (Cycle B: origin Try sample button + glass polish)](./CURRENT_STATUS_20261209T021000Z.md)
 - [Daymark engineering status — 20261209T013800Z (Cycle B: origin placeholder + glass input/result polish)](./CURRENT_STATUS_20261209T013800Z.md)
 - [Daymark engineering status — 20261209T000800Z (Cycle B: link origin-polish.css + busy state feedback for name-origin glance card)](./CURRENT_STATUS_20261209T000800Z.md)
