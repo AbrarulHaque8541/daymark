@@ -71,6 +71,16 @@
     clearButton.setAttribute('title', 'Clear the name origin view');
     clearButton.setAttribute('aria-label', 'Clear the name origin view');
     form.appendChild(clearButton);
+
+    const sampleButton = doc.createElement('button');
+    sampleButton.id = 'origin-sample';
+    sampleButton.className = 'button button-quiet';
+    sampleButton.setAttribute('type', 'button');
+    sampleButton.textContent = 'Try sample';
+    sampleButton.setAttribute('title', 'Fill a sample name (Maria)');
+    sampleButton.setAttribute('aria-label', 'Try sample name Maria');
+    form.appendChild(sampleButton);
+
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
@@ -119,6 +129,7 @@
     const inputEl = element('origin-name');
     const buttonEl = element('origin-check');
     const clearEl = element('origin-clear');
+    const sampleEl = element('origin-sample');
     const statusEl = element('origin-status');
     const resultEl = element('origin-result');
 
@@ -212,8 +223,18 @@
 
     function onClear() {
       if (busy) return;
+      if (inputEl) inputEl.value = '';
       clearResult();
       status('Cleared. Enter a name and tap Check for likely countries of origin.', false);
+    }
+
+    function onSample() {
+      if (busy) return;
+      if (inputEl) {
+        inputEl.value = 'Maria';
+        if (typeof inputEl.focus === 'function') inputEl.focus();
+      }
+      status('Sample name filled. Tap Check to look up.', false);
     }
 
     function onSubmit(event) {
@@ -226,13 +247,20 @@
       onClear();
     }
 
+    function onSampleClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onSample();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (buttonEl) buttonEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (sampleEl) sampleEl.addEventListener('click', onSampleClick);
 
     return {
       onCheck: onCheck,
       onClear: onClear,
+      onSample: onSample,
       detach() {
         setBusy(false);
       }
