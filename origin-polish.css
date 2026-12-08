@@ -12,6 +12,14 @@
   }
 }
 
+#origin-check.is-busy {
+  opacity: 0.7;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-check.is-busy { opacity: 0.8; }
+}
+
 /* Origin residual polish (Cycle B) */
 #origin-status.is-success {
   color: var(--accent);
