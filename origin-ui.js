@@ -157,6 +157,9 @@
       if (!resultEl) return;
       while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
       resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.remove === 'function') {
+        resultEl.classList.remove('is-empty');
+      }
     }
 
     async function onCheck() {
@@ -211,6 +214,9 @@
       lines.push('From the public nationalize.io open API (api.nationalize.io, no account, no API key).');
       if (record.nameTruncated) {
         lines.push('The name was shortened to fit this card.');
+      }
+      if (resultEl.classList && typeof resultEl.classList.toggle === 'function') {
+        resultEl.classList.toggle('is-empty', !record.predicted);
       }
       for (let i = 0; i < lines.length; i += 1) {
         const line = doc.createElement('p');
