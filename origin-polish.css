@@ -2,12 +2,12 @@
    Reduced-motion safe; dark-mode aware.
    Completes residual Cycle B UI polish for the keyless name-origin card.
    Complements shared briefing-card and feed-status rules. */
-#origin-check:active, #origin-clear:active, #origin-sample:active {
+#origin-check:active, #origin-clear:active, #origin-sample:active, #origin-copy:active {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
-  #origin-check:active, #origin-clear:active, #origin-sample:active {
+  #origin-check:active, #origin-clear:active, #origin-sample:active, #origin-copy:active {
     transform: none;
   }
 }
@@ -78,10 +78,10 @@
   }
 }
 
-/* Try sample button polish */
-#origin-sample {
+/* Try sample and Copy results button polish */
+#origin-sample, #origin-copy {
   color: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
-  #origin-sample { color: var(--accent-bright); }
+  #origin-sample, #origin-copy { color: var(--accent-bright); }
 }

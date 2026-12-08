@@ -81,6 +81,16 @@
     sampleButton.setAttribute('aria-label', 'Try sample name Maria');
     form.appendChild(sampleButton);
 
+    const copyButton = doc.createElement('button');
+    copyButton.id = 'origin-copy';
+    copyButton.className = 'button button-quiet';
+    copyButton.setAttribute('type', 'button');
+    copyButton.textContent = 'Copy results';
+    copyButton.setAttribute('title', 'Copy the current origin results to the clipboard');
+    copyButton.setAttribute('aria-label', 'Copy origin results');
+    copyButton.hidden = true;
+    form.appendChild(copyButton);
+
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
@@ -121,6 +131,7 @@
     const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
     const fetchImpl = env.fetch
       || (win && typeof win.fetch === 'function' ? (input, init) => win.fetch(input, init) : null);
+    const clipboard = env.clipboard || (win && win.navigator && win.navigator.clipboard) || null;
 
     const card = ensureCard(doc);
 
@@ -130,10 +141,12 @@
     const buttonEl = element('origin-check');
     const clearEl = element('origin-clear');
     const sampleEl = element('origin-sample');
+    const copyEl = element('origin-copy');
     const statusEl = element('origin-status');
     const resultEl = element('origin-result');
 
     let busy = false;
+    let lastLines = [];
 
     function setBusy(isBusy) {
       busy = isBusy;
@@ -142,6 +155,7 @@
         if (buttonEl.classList && typeof buttonEl.classList.toggle === 'function') buttonEl.classList.toggle('is-busy', isBusy);
         buttonEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
       }
+      if (copyEl) copyEl.disabled = isBusy;
     }
 
     function status(message, isSuccess) {
@@ -157,6 +171,8 @@
       if (!resultEl) return;
       while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
       resultEl.textContent = '';
+      lastLines = [];
+      if (copyEl) copyEl.hidden = true;
     }
 
     async function onCheck() {
@@ -212,6 +228,7 @@
       if (record.nameTruncated) {
         lines.push('The name was shortened to fit this card.');
       }
+      lastLines = lines.slice();
       for (let i = 0; i < lines.length; i += 1) {
         const line = doc.createElement('p');
         line.className = 'feed-list-item';
@@ -219,6 +236,7 @@
         if (resultEl.appendChild) resultEl.appendChild(line);
       }
       if (resultEl.setAttribute) resultEl.setAttribute('aria-live', 'polite');
+      if (copyEl) copyEl.hidden = lines.length === 0;
     }
 
     function onClear() {
@@ -237,6 +255,21 @@
       status('Sample name filled. Tap Check to look up.', false);
     }
 
+    async function onCopy() {
+      if (busy || !lastLines.length) return;
+      const text = lastLines.join('\n');
+      try {
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          await clipboard.writeText(text);
+          status('Results copied to clipboard.', true);
+        } else {
+          status('Clipboard is unavailable in this environment.', false);
+        }
+      } catch (error) {
+        status('Could not copy results.', false);
+      }
+    }
+
     function onSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       onCheck();
@@ -252,15 +285,22 @@
       onSample();
     }
 
+    function onCopyClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onCopy();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (buttonEl) buttonEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
     if (sampleEl) sampleEl.addEventListener('click', onSampleClick);
+    if (copyEl) copyEl.addEventListener('click', onCopyClick);
 
     return {
       onCheck: onCheck,
       onClear: onClear,
       onSample: onSample,
+      onCopy: onCopy,
       detach() {
         setBusy(false);
       }
