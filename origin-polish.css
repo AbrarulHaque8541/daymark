@@ -122,3 +122,22 @@
 @media (prefers-color-scheme: dark) {
   #origin-sample { color: var(--accent-bright); }
 }
+
+/* Probability bar polish for country prediction items */
+#origin-result .feed-list-item.is-country {
+  position: relative;
+  padding-right: 4.5em;
+  background-image: linear-gradient(to right, rgba(22, 112, 95, 0.18) var(--origin-percent, 0%), transparent var(--origin-percent, 0%));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+@media (prefers-color-scheme: dark) {
+  #origin-result .feed-list-item.is-country {
+    background-image: linear-gradient(to right, rgba(42, 143, 122, 0.28) var(--origin-percent, 0%), transparent var(--origin-percent, 0%));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin-result .feed-list-item.is-country {
+    background-image: none;
+  }
+}
