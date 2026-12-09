@@ -12,6 +12,9 @@ Keyless postal place glance card for the web prototype (branch feat/postal-card-
 - Live probe PASS: api.zippopotam.us/in/110001 and /us/90210 over HTTPS through the read proxy (shape verified; IN/629702 honest 404 handled by the card).
 - Wiring: index.html +2 defer tags after country-ui.js; tests/REQUIRED_NODE_TEST_FILES.txt +3 lines after poem-ui.test.js; docs/AGENT_STATUS.md top entry.
 
+## CI retrigger note (04:56Z)
+- First CI round: 5/6 checks SUCCESS (validate, build/npm-test, QA APK, contracts ubuntu+windows); "Build and verify unsigned debug variants" FAILED in ~5 min with a bare "Process completed with exit code 1" annotation and no raw details on a diff that touches zero Android files. Matches the documented Gradle distribution-mirror infra-flake class. Retriggered with this addendum commit; will stop at 3 identical failures per protocol.
+
 ## Checks
 - Local npm test / check-v1-source.sh / run-core-tests.sh / Gradle: NOT RUN (no toolchain in this environment; covered by PR CI).
 - Browser/device: NOT TESTED.
