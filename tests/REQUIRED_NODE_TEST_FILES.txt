@@ -43,8 +43,11 @@ tests/trivia-ui.test.js
 tests/poem-logic.test.js
 tests/poem-ui.test.js
 tests/postal-contract.test.js
+tests/chess-contract.test.js
 tests/postal-logic.test.js
+tests/chess-logic.test.js
 tests/postal-ui.test.js
+tests/chess-ui.test.js
 tests/catfact-logic.test.js
 tests/catfact-ui.test.js
 tests/dad-joke-logic.test.js
