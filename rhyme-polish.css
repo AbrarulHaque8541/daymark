@@ -3,14 +3,14 @@
    Completes residual Cycle B UI polish for the keyless rhyme card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result accent, empty-state,
-   and relevance-score glass bar. */
+   relevance-score glass bar, and Try sample button. */
 
-#rhyme-find:active, #rhyme-clear:active {
+#rhyme-find:active, #rhyme-clear:active, #rhyme-sample:active {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
-  #rhyme-find:active, #rhyme-clear:active {
+  #rhyme-find:active, #rhyme-clear:active, #rhyme-sample:active {
     transform: none;
   }
 }

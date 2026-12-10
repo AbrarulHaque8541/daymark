@@ -68,6 +68,15 @@
     clearButton.setAttribute('aria-label', 'Clear the rhyme finder view');
     form.appendChild(clearButton);
 
+    const sampleButton = doc.createElement('button');
+    sampleButton.id = 'rhyme-sample';
+    sampleButton.className = 'button button-quiet';
+    sampleButton.setAttribute('type', 'button');
+    sampleButton.textContent = 'Try sample';
+    sampleButton.setAttribute('title', 'Fill a sample word (time)');
+    sampleButton.setAttribute('aria-label', 'Try sample word time');
+    form.appendChild(sampleButton);
+
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
@@ -117,6 +126,7 @@
     const wordEl = element('rhyme-word');
     const findEl = element('rhyme-find');
     const clearEl = element('rhyme-clear');
+    const sampleEl = element('rhyme-sample');
     const statusEl = element('rhyme-status');
     const resultEl = element('rhyme-result');
 
@@ -130,6 +140,7 @@
         findEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
       }
       if (wordEl) wordEl.disabled = isBusy;
+      if (sampleEl) sampleEl.disabled = isBusy;
     }
 
     function status(message, isSuccess) {
@@ -235,8 +246,18 @@
 
     function onClear() {
       if (busy) return;
+      if (wordEl) wordEl.value = '';
       clearResult();
       status('Cleared. Type another word and tap Find rhymes.', false);
+    }
+
+    function onSample() {
+      if (busy) return;
+      if (wordEl) {
+        wordEl.value = 'time';
+        if (typeof wordEl.focus === 'function') wordEl.focus();
+      }
+      status('Sample word filled. Tap Find rhymes.', false);
     }
 
     function onSubmit(event) {
@@ -249,13 +270,20 @@
       onClear();
     }
 
+    function onSampleClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onSample();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (findEl) findEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (sampleEl) sampleEl.addEventListener('click', onSampleClick);
 
     return {
       onFind: onFind,
       onClear: onClear,
+      onSample: onSample,
       detach() {
         setBusy(false);
       }
