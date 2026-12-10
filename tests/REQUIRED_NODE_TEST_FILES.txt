@@ -102,6 +102,9 @@ tests/earthquake-logic.test.js
 tests/earthquake-ui.test.js
 tests/iss-logic.test.js
 tests/iss-ui.test.js
+tests/rhyme-logic.test.js
+tests/rhyme-ui.test.js
+tests/rhyme-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
