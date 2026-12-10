@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261211T050000Z (Cycle A: keyless synonym finder glance card)](./CURRENT_STATUS_20261211T050000Z.md)
 - [Daymark engineering status — 20261211T010800Z (Cycle B: rhyme finder card glass polish + relevance score bar)](./CURRENT_STATUS_20261211T010800Z.md)
 - [Daymark engineering status — 20261210T165400Z (keyless rhyme finder glance card, branch feat/rhyme-card-vibe-20261210)](./CURRENT_STATUS_20261210T165400Z.md)
 - [Daymark engineering status — 20261210T042000Z (keyless Star Wars codex glance card, branch feat/swapi-card-vibe-20261210)](./CURRENT_STATUS_20261210T042000Z.md)
