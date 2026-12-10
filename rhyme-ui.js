@@ -55,8 +55,6 @@
     findButton.className = 'button button-primary';
     findButton.setAttribute('type', 'submit');
     findButton.textContent = 'Find rhymes';
-    findButton.setAttribute('title', 'Find rhymes for the typed word');
-    findButton.setAttribute('aria-label', 'Find rhymes for the typed word');
     form.appendChild(findButton);
 
     const clearButton = doc.createElement('button');
@@ -64,82 +62,77 @@
     clearButton.className = 'button button-quiet';
     clearButton.setAttribute('type', 'button');
     clearButton.textContent = 'Clear';
-    clearButton.setAttribute('title', 'Clear the rhyme finder view');
-    clearButton.setAttribute('aria-label', 'Clear the rhyme finder view');
     form.appendChild(clearButton);
 
     aside.appendChild(form);
 
-    const statusLine = doc.createElement('p');
-    statusLine.id = 'rhyme-status';
-    statusLine.className = 'feed-status';
-    statusLine.setAttribute('role', 'status');
-    statusLine.setAttribute('aria-live', 'polite');
-    statusLine.setAttribute('aria-atomic', 'true');
-    aside.appendChild(statusLine);
+    const status = doc.createElement('p');
+    status.id = 'rhyme-status';
+    status.className = 'feed-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = 'Type a word and tap Find rhymes. Nothing is saved on this device.';
+    aside.appendChild(status);
 
     const result = doc.createElement('div');
     result.id = 'rhyme-result';
-    result.className = 'feed-list';
+    result.className = 'feed-list is-empty';
     result.setAttribute('aria-live', 'polite');
     aside.appendChild(result);
 
-    const anchor = (doc.getElementById('swapi-card') || doc.getElementById('ghibli-card')
-      || doc.getElementById('origin-card') || doc.getElementById('card-draw-card')
-      || doc.getElementById('name-card') || doc.getElementById('art-card')
-      || doc.getElementById('duck-card') || doc.getElementById('bookshelf-card')
-      || doc.getElementById('poem-card') || doc.getElementById('trivia-card')
-      || doc.getElementById('qibla-card') || doc.getElementById('hijri-card')
-      || doc.getElementById('prayer-times-card') || doc.getElementById('space-news-card')
-      || doc.getElementById('iss-card') || doc.getElementById('earthquake-card')
-      || doc.getElementById('country-card') || doc.getElementById('weather-card'));
-    if (anchor && anchor.parentNode && typeof anchor.parentNode.insertBefore === 'function') {
-      anchor.parentNode.insertBefore(aside, anchor.nextSibling);
-    } else if (doc.body && typeof doc.body.appendChild === 'function') {
-      doc.body.appendChild(aside);
+    const body = doc.body;
+    if (body && typeof body.appendChild === 'function') {
+      const swapi = typeof doc.getElementById === 'function' ? doc.getElementById('swapi-card') : null;
+      if (swapi && swapi.parentNode === body && typeof body.insertBefore === 'function') {
+        body.insertBefore(aside, swapi.nextSibling || null);
+      } else {
+        body.appendChild(aside);
+      }
     }
     return aside;
   }
 
   function attachRhymeUi(env) {
-    if (!env || !env.document) throw new Error('attachRhymeUi requires a document.');
-    const doc = env.document;
-    const win = env.window || root;
-    const api = env.rhymeApi || root.DaymarkRhyme;
-    const fetchImpl = env.fetch || (typeof win.fetch === 'function' ? win.fetch.bind(win) : null);
-    const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
+    env = env || {};
+    const doc = env.document || (typeof document !== 'undefined' ? document : null);
+    if (!doc) return { onFind() {}, onClear() {}, detach() {} };
 
-    const card = ensureCard(doc);
-    const wordEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-word') : null;
-    const findEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-find') : null;
-    const clearEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-clear') : null;
-    const formEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-form') : null;
-    const statusEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-status') : null;
-    const resultEl = typeof doc.getElementById === 'function' ? doc.getElementById('rhyme-result') : null;
+    const win = env.window || (typeof window !== 'undefined' ? window : null);
+    const api = env.rhymeApi || (typeof root.DaymarkRhyme !== 'undefined' ? root.DaymarkRhyme : null);
+    const now = typeof env.now === 'function' ? env.now : () => new Date().toISOString();
+    const fetchImpl = env.fetch
+      || (win && typeof win.fetch === 'function' ? (input, init) => win.fetch(input, init) : null);
+
+    ensureCard(doc);
+
+    function element(id) {
+      return typeof doc.getElementById === 'function' ? doc.getElementById(id) : null;
+    }
+
+    const wordEl = element('rhyme-word');
+    const findEl = element('rhyme-find');
+    const clearEl = element('rhyme-clear');
+    const formEl = element('rhyme-form');
+    const statusEl = element('rhyme-status');
+    const resultEl = element('rhyme-result');
 
     let busy = false;
 
-    function setBusy(next) {
-      busy = !!next;
+    function setBusy(isBusy) {
+      busy = !!isBusy;
       if (findEl) {
         findEl.disabled = busy;
-        if (findEl.classList && typeof findEl.classList.toggle === 'function') {
-          findEl.classList.toggle('is-busy', busy);
-        }
+        if (findEl.classList && typeof findEl.classList.toggle === 'function') findEl.classList.toggle('is-busy', isBusy);
       }
       if (clearEl) clearEl.disabled = busy;
       if (wordEl) wordEl.disabled = busy;
-      if (card && card.classList && typeof card.classList.toggle === 'function') {
-        card.classList.toggle('is-busy', busy);
-      }
     }
 
-    function status(text, success) {
+    function status(message, isSuccess) {
       if (!statusEl) return;
-      statusEl.textContent = text;
+      statusEl.textContent = message || '';
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
-        statusEl.classList.toggle('is-success', !!success);
-        statusEl.classList.toggle('is-error', success === false);
+        statusEl.classList.toggle('is-success', !!isSuccess);
       }
     }
 
@@ -218,10 +211,10 @@
         const line = addLine(entry.word + ' (relevance score ' + String(entry.score) + syllables + ')');
         if (line && line.classList && typeof line.classList.add === 'function') {
           line.classList.add('is-score');
-          if (line.style && typeof line.style.setProperty === 'function') {
-            const pct = Math.round((entry.score / maxScore) * 100);
-            line.style.setProperty('--rhyme-score', String(pct) + '%');
-          }
+        }
+        if (line && line.style && typeof line.style.setProperty === 'function') {
+          const pct = Math.round((entry.score / maxScore) * 100);
+          line.style.setProperty('--rhyme-score', String(pct) + '%');
         }
       }
       if (result.count > result.shown) {
