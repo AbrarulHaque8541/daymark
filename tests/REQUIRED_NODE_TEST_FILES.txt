@@ -149,6 +149,9 @@ tests/origin-ui.test.js
 tests/ghibli-logic.test.js
 tests/ghibli-ui.test.js
 tests/ghibli-contract.test.js
+tests/swapi-logic.test.js
+tests/swapi-ui.test.js
+tests/swapi-contract.test.js
 tests/card-draw-contract.test.js
 tests/nightly-placeholder-guard.test.js
 tests/onthisday-logic.test.js
