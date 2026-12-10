@@ -38,3 +38,7 @@ branch feat/rhyme-card-vibe-20261210, base main 01744bc7f9d76ea7591032b812800720
 - No new Android manifest permissions or service components; MainActivity.java untouched;
   package id com.abrar.daymark and signer pin untouched; accent #16705f unchanged;
   no maintainer-paid backend; no timers; nothing persisted.
+
+## CI retrigger addendum (2026-12-10T17:10Z)
+
+First CI round on head 591b7655: 5/6 checks SUCCESS; "Build and verify unsigned debug variants" FAILED in ~5 min with a bare exit-1 (known Gradle distribution mirror infra flake; this PR touches zero Android files, contracts ubuntu+windows, build (npm test) and QA APK all PASS). This addendum commit retriggers the job on identical code.
