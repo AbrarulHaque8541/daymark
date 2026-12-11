@@ -99,7 +99,7 @@ check("TaskLogic.filter(tasks, selectedFilter, selectedQuery, selectedTag, today
       "renderTaskList must pass the tag to the filter")
 check("taskListRenderGate.shouldRebuild(selectedFilter, selectedQuery, selectedTag,"
       in listing, "the render gate must key on the tag")
-count = region("private void renderTaskCount(int visible)", "private void appendSmartToken",
+count = region("private void renderTaskCount(int visible)", "private void addQuickTask",
                "renderTaskCount")
 check("String selectedTag = powerMode ? activeTag : \"\";" in count,
       "renderTaskCount must read the tag")
@@ -139,26 +139,30 @@ composer = region("private View buildSharedComposer()", "private View buildBrows
 check("quickCaptureInput.setMinHeight(dp(48))" in composer
       and "quickCaptureInput.setMinimumHeight(dp(48))" in composer,
       "quick capture input must retain a 48 dp minimum target")
-check(composer.count('compactButton("Add task", false)') == 1
-      and 'compactButton("+ Task"' not in composer,
-      "the composer must have one task-create action, not duplicate Add task shortcuts")
-check('Button searchTasksShortcut = compactButton("⌕", false)' in composer
-      and "quickActions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);" in composer,
-      "the expandable search icon must be right-aligned in the composer")
+check(composer.count('compactButton("+", true)') == 1
+      and 'compactButton("Add task", false)' not in composer,
+      "the composer must have exactly one task-create action")
+check('Button searchTasksShortcut = compactButton("Search", false)' in composer
+      and "field.addView(searchTasksShortcut" in composer,
+      "task search must sit inside the composer field as a labelled action")
 check('searchTasksShortcut.setContentDescription("Show task search")' in composer
       and 'view.setContentDescription(searchVisible ? "Hide task search" : "Show task search")' in composer,
-      "the search icon must expose an accessible label for its expanded state")
+      "the search action must expose an accessible label for its expanded state")
 check("searchControlView.setVisibility(searchControlView.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);" in composer
       and "searchHost.setVisibility(View.GONE);" in composer,
-      "the search icon must expand and collapse the existing search field in place")
+      "the search action must expand and collapse the existing search field in place")
 check('searchInput.setHint("Search tasks")' in search_controls
       and '((LinearLayout) searchControlView).addView(searchRow,' in search_controls
       and "content.addView(searchRow" not in search_controls,
       "the existing Search tasks input must live inside the collapsed composer host")
 check("searchHost.setVisibility(View.GONE);" in composer,
-      "task search host must start collapsed until the upper-right icon is tapped")
-check("addTaskButton.setMinHeight(dp(40))" not in composer,
-      "Add task must inherit the compact button's 48 dp minimum")
+      "task search host must start collapsed until the composer action is tapped")
+check("new LinearLayout.LayoutParams(dp(48), dp(48))" in composer
+      and "addTaskButton.setMinHeight(dp(40))" not in composer,
+      "the + control must keep a full 48 dp touch target")
+check('addDetailsButton = compactButton("Details", false)' in composer
+      and "addDetailsButton.setVisibility(View.GONE);" in composer,
+      "the full editor action must stay hidden until a draft exists")
 task_row = region("private View buildTaskRow(Task task)", "private final class SwipeTaskRow",
                   "task row")
 for marker in ("checkBox.setMinimumWidth(dp(48))", "checkBox.setMinimumHeight(dp(48))",

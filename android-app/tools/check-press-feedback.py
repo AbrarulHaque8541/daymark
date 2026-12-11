@@ -132,8 +132,10 @@ check(region("private void hapticToggle", "private LinearLayout.LayoutParams bot
 for kind in ("REJECT", "CONFIRM"):
     check(f"HapticFeedbackConstants.{kind})" in ACTIVITY,
           f"the {kind.lower()} kind must stay wired to a decision point")
-check(ACTIVITY.count("haptic(quickCaptureInput, HapticFeedbackConstants.REJECT);") == 2,
-      "both quick-add refusals (no title, task store unavailable) must buzz")
+check(ACTIVITY.count("haptic(quickCaptureInput, HapticFeedbackConstants.REJECT);") == 1,
+      "a quick-add that cannot be stored must buzz instead of failing silently")
+check('showTaskEditor(null, "");' in ACTIVITY,
+      "an empty + must open the full editor instead of refusing the tap")
 check("haptic(quickCaptureInput, HapticFeedbackConstants.CONFIRM);" in ACTIVITY,
       "a captured task must confirm with a buzz")
 check("haptic(undoButton, HapticFeedbackConstants.CONFIRM);" in ACTIVITY,

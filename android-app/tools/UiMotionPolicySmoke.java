@@ -13,8 +13,6 @@ public final class UiMotionPolicySmoke {
         check(UiMotionPolicy.SHEET_PRESENT_MS == 260L, "sheet presentation duration is pinned");
         check(UiMotionPolicy.CHROME_HIDE_MS == 160L, "chrome hide duration is pinned");
         check(UiMotionPolicy.CHROME_SHOW_MS == 180L, "chrome show duration is pinned");
-        check(UiMotionPolicy.CHROME_SCROLL_THRESHOLD_DP == 3, "task chrome scroll threshold is pinned");
-        check(UiMotionPolicy.CHROME_AUTO_RESTORE_MS == 700L, "task chrome idle restore delay is pinned");
         check(UiMotionPolicy.EXPAND_DEBOUNCE_MS == 120L, "expand debounce duration is pinned");
         check(UiMotionPolicy.tabSlideFraction() > 0f && UiMotionPolicy.tabSlideFraction() < 1f,
                 "tab slide fraction remains subtle and bounded");

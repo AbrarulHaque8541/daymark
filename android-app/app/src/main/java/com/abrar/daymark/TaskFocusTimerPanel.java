@@ -138,6 +138,7 @@ final class TaskFocusTimerPanel extends LinearLayout implements AutoCloseable {
         modeCountdown.setOnClickListener(v -> chooseMode(TaskFocusTimer.Mode.COUNTDOWN));
 
         FrameLayout ringFrame = new FrameLayout(context);
+        ringFrame.setClipChildren(false);
         progressRing = new ProgressRing(context);
         ringFrame.addView(progressRing, new FrameLayout.LayoutParams(dp(252), dp(252), Gravity.CENTER));
         LinearLayout ringCenter = new LinearLayout(context);
@@ -146,15 +147,21 @@ final class TaskFocusTimerPanel extends LinearLayout implements AutoCloseable {
         timeValue = label("00:00:00", 38, TEXT, true);
         timeValue.setGravity(Gravity.CENTER);
         timeValue.setIncludeFontPadding(false);
+        timeValue.setSingleLine(true);
+        timeValue.setAutoSizeTextTypeUniformWithConfiguration(22, 38, 2,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         statusLabel = label("READY WHEN YOU ARE", 10, MUTED, true);
         statusLabel.setGravity(Gravity.CENTER);
+        statusLabel.setSingleLine(true);
         statusLabel.setLetterSpacing(0.12f);
         ringCenter.addView(timeValue, matchWrap());
         LayoutParams statusLp = wrapWrap();
         statusLp.topMargin = dp(8);
         ringCenter.addView(statusLabel, statusLp);
         ringFrame.addView(ringCenter, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+        ringFrame.setMinimumHeight(dp(252));
         LayoutParams ringLp = matchWrap();
         ringLp.gravity = Gravity.CENTER_HORIZONTAL;
         ringLp.topMargin = dp(12);

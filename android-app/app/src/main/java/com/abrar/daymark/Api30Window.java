@@ -33,6 +33,11 @@ final class Api30Window {
                 WindowInsetsPolicy.bottomPadding(bars.bottom, imeBottom));
     }
 
+    /** Visible IME height in pixels; 0 when the keyboard is closed. */
+    static int imeBottom(WindowInsets insets) {
+        return insets.getInsets(WindowInsets.Type.ime()).bottom;
+    }
+
     /**
      * Keep the task editor's AlertDialog inside the visible area above the IME.
      *

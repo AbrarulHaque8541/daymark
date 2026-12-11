@@ -337,8 +337,6 @@ public final class MainActivity extends Activity {
     private HorizontalScrollView browserToolbarScroll;
     private Runnable browserChromeRestoreRunnable;
     private boolean browserChromeHidden;
-    private Runnable taskChromeRestoreRunnable;
-    private boolean taskChromeHidden;
     private DaymarkWebView browserWebView;
     private final List<DaymarkWebView> browserTabs = new ArrayList<>();
     private final Map<DaymarkWebView, String> browserTabQueries = new HashMap<>();
@@ -1137,7 +1135,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (browserChromeRestoreRunnable != null) mainHandler.removeCallbacks(browserChromeRestoreRunnable);
-        if (taskChromeRestoreRunnable != null) mainHandler.removeCallbacks(taskChromeRestoreRunnable);
         unregisterDaymarkBackCallback();
         activityCallbackGate.close();
         if (undoDismissal != null) mainHandler.removeCallbacks(undoDismissal);
@@ -1597,19 +1594,9 @@ public final class MainActivity extends Activity {
         scrollView.setFillViewport(false);
         scrollView.setClipToPadding(false);
         taskScrollView = scrollView;
-        taskScrollView.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) -> {
-            if (webMode) return;
-            UiMotionPolicy.ChromeScrollAction action = UiMotionPolicy.chromeActionForScrollDelta(
-                    y - oldY, dp(UiMotionPolicy.CHROME_SCROLL_THRESHOLD_DP));
-            if (action == UiMotionPolicy.ChromeScrollAction.HIDE) {
-                setTaskChromeHidden(true);
-            } else if (action == UiMotionPolicy.ChromeScrollAction.SHOW) {
-                setTaskChromeHidden(false);
-            } else if (taskChromeHidden) {
-                hideTaskComposerWhenOffscreen();
-            }
-            scheduleTaskChromeRestore();
-        });
+        // The brand header is pinned: no scroll-driven hide/show, no idle restore timer and no
+        // visibility swap that would reflow the list under the finger. The composer lives in the
+        // scrolling content, so it simply scrolls away and back with the tasks.
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         taskScreen = scrollView;
@@ -1620,9 +1607,9 @@ public final class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(homeLayout.horizontalPaddingDp), dp(14),
-                dp(homeLayout.horizontalPaddingDp), dp(24));
+                dp(homeLayout.horizontalPaddingDp), dp(40));
         // Content-sized gradient reveals a gentle color blend naturally during scrolling.
-        // It avoids per-frame allocations, timers, and changes to the existing scroll listener.
+        // It avoids per-frame allocations and scroll listeners entirely.
         content.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 ScrollThemeColor.gradientColors(
@@ -1872,13 +1859,17 @@ public final class MainActivity extends Activity {
     private View buildSharedComposer() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(9), dp(12), dp(9));
-        card.setBackground(shape(palette.surface, 20, palette.line));
-        card.setElevation(dp(1));
+        // One hairline field carries the whole composer: no tinted outer card, no elevation.
+        card.setBackground(null);
+        card.setPadding(0, dp(4), 0, dp(4));
 
-        LinearLayout quickActions = new LinearLayout(this);
-        quickActions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        Button searchTasksShortcut = compactButton("⌕", false);
+        LinearLayout field = new LinearLayout(this);
+        field.setOrientation(LinearLayout.HORIZONTAL);
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setBackground(shape(palette.background, 16, palette.line));
+        field.setPadding(dp(4), dp(2), dp(4), dp(2));
+
+        Button searchTasksShortcut = compactButton("Search", false);
         searchTasksShortcut.setContentDescription("Show task search");
         searchTasksShortcut.setOnClickListener(view -> {
             if (searchControlView == null) return;
@@ -1887,65 +1878,78 @@ public final class MainActivity extends Activity {
             view.setContentDescription(searchVisible ? "Hide task search" : "Show task search");
             if (searchVisible && searchInput != null) {
                 searchInput.requestFocus();
+                showKeyboard(searchInput);
             }
         });
-        quickActions.addView(searchTasksShortcut);
-        card.addView(quickActions, bottomMargin(dp(7)));
+        field.addView(searchTasksShortcut, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        quickCaptureInput = new EditText(this);
+        quickCaptureInput.setSingleLine(true);
+        quickCaptureInput.setTextSize(15 * textScale);
+        quickCaptureInput.setHint("Add a task — “Tomorrow 9am high” works too");
+        quickCaptureInput.setContentDescription("What do you want to get done? Type a task");
+        quickCaptureInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        quickCaptureInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2048) });
+        quickCaptureInput.setPadding(dp(8), dp(8), dp(8), dp(8));
+        quickCaptureInput.setMinHeight(dp(48));
+        quickCaptureInput.setMinimumHeight(dp(48));
+        quickCaptureInput.setTextColor(palette.text);
+        quickCaptureInput.setHintTextColor(palette.muted);
+        quickCaptureInput.setBackground(null);
+        quickCaptureInput.setText(webMode ? "" : taskDraft);
+        if (!webMode && taskDraft != null && !taskDraft.isEmpty()) {
+            quickCaptureInput.setSelection(Math.min(taskDraft.length(), 2048));
+        }
+        field.addView(quickCaptureInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        addDetailsButton = compactButton("Details", false);
+        addDetailsButton.setContentDescription("Open the full editor with this draft");
+        addDetailsButton.setVisibility(View.GONE);
+        addDetailsButton.setOnClickListener(view -> {
+            String draft = quickCaptureInput.getText() == null
+                    ? "" : quickCaptureInput.getText().toString();
+            showTaskEditor(null, draft);
+        });
+        field.addView(addDetailsButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+
+        addTaskButton = compactButton("+", true);
+        addTaskButton.setContentDescription("Add this task now");
+        addTaskButton.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            addQuickTask();
+        });
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        addLp.leftMargin = dp(2);
+        field.addView(addTaskButton, addLp);
+
+        card.addView(field);
+        quickCaptureInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                boolean hasDraft = text != null && text.toString().trim().length() > 0;
+                if (addDetailsButton != null) {
+                    addDetailsButton.setVisibility(hasDraft ? View.VISIBLE : View.GONE);
+                }
+                if (hasDraft && captureFeedback != null) captureFeedback.setText("");
+            }
+            @Override public void afterTextChanged(Editable text) { }
+        });
+        if (taskDraft != null && !taskDraft.trim().isEmpty()) {
+            addDetailsButton.setVisibility(View.VISIBLE);
+        }
+
         LinearLayout searchHost = new LinearLayout(this);
         searchHost.setOrientation(LinearLayout.VERTICAL);
         searchHost.setVisibility(View.GONE);
         searchControlView = searchHost;
         card.addView(searchHost, bottomMargin(dp(7)));
 
-        quickCaptureInput = new EditText(this);
-        quickCaptureInput.setSingleLine(true);
-        quickCaptureInput.setTextSize(16 * textScale);
-        quickCaptureInput.setHint("Type a task in your own words");
-        quickCaptureInput.setContentDescription("What do you want to get done? Type a task");
-        quickCaptureInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        quickCaptureInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2048) });
-        quickCaptureInput.setPadding(dp(12), dp(8), dp(12), dp(8));
-        quickCaptureInput.setMinHeight(dp(48));
-        quickCaptureInput.setMinimumHeight(dp(48));
-        quickCaptureInput.setTextColor(palette.text);
-        quickCaptureInput.setHintTextColor(palette.muted);
-        quickCaptureInput.setBackground(shape(palette.background, 14, palette.line));
-        quickCaptureInput.setText(webMode ? "" : taskDraft);
-        if (!webMode && taskDraft != null && !taskDraft.isEmpty()) {
-            quickCaptureInput.setSelection(Math.min(taskDraft.length(), 2048));
-        }
-        card.addView(quickCaptureInput, bottomMargin(dp(7)));
-
-        LinearLayout smartChips = new LinearLayout(this);
-        smartChips.setGravity(Gravity.CENTER_VERTICAL);
-        Button todayChip = compactButton("Today", false);
-        Button tomorrowChip = compactButton("Tomorrow", false);
-        Button highChip = compactButton("High", false);
-        Button detailsChip = compactButton("Details", false);
-        todayChip.setOnClickListener(v -> appendSmartToken(" today"));
-        tomorrowChip.setOnClickListener(v -> appendSmartToken(" tomorrow"));
-        highChip.setOnClickListener(v -> appendSmartToken(" high"));
-        detailsChip.setOnClickListener(v -> showTaskEditor(null, quickCaptureInput.getText().toString()));
-        smartChips.addView(todayChip, new LinearLayout.LayoutParams(0, dp(42), 1f));
-        LinearLayout.LayoutParams chip2 = new LinearLayout.LayoutParams(0, dp(42), 1f); chip2.leftMargin = dp(5); smartChips.addView(tomorrowChip, chip2);
-        LinearLayout.LayoutParams chip3 = new LinearLayout.LayoutParams(0, dp(42), 1f); chip3.leftMargin = dp(5); smartChips.addView(highChip, chip3);
-        LinearLayout.LayoutParams chip4 = new LinearLayout.LayoutParams(0, dp(42), 1f); chip4.leftMargin = dp(5); smartChips.addView(detailsChip, chip4);
-        // Smart chips removed from home composer (#225); use full editor for date/priority.
-
         taskActions = new LinearLayout(this);
         taskActions.setOrientation(LinearLayout.VERTICAL);
-        addTaskButton = compactButton("Add task", false);
-        addTaskButton.setContentDescription("Add this task in the full editor with the captured text");
-        addTaskButton.setOnClickListener(view -> {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            String draft = quickCaptureInput.getText() == null
-                    ? "" : quickCaptureInput.getText().toString();
-            showTaskEditor(null, draft);
-        });
-        taskActions.addView(addTaskButton, bottomMargin(dp(5)));
 
         // Templates are contextual under Settings and are not shown as a permanent home action.
-        addDetailsButton = null;
         captureFeedback = text(powerMode
                         ? "Power mode adds search, filters, and ranked task suggestions. It uses the same tasks."
                         : "",
@@ -3301,63 +3305,6 @@ public final class MainActivity extends Activity {
         if (browserChromeRestoreRunnable != null) mainHandler.removeCallbacks(browserChromeRestoreRunnable);
         browserChromeRestoreRunnable = () -> setBrowserChromeHidden(false);
         mainHandler.postDelayed(browserChromeRestoreRunnable, 700L);
-    }
-
-    private void setTaskChromeHidden(boolean hidden) {
-        if (appTopBar == null || sharedComposer == null || (hidden && webMode)) return;
-        boolean changed = taskChromeHidden != hidden;
-        taskChromeHidden = hidden;
-        if (changed) {
-            float hiddenOffset = -Math.max(appTopBar.getHeight(), dp(48));
-            if (hidden) {
-                WorkspaceMotion.hideChrome(appTopBar, hiddenOffset, MOTION_EXIT, () -> {
-                    if (taskChromeHidden && !webMode) appTopBar.setVisibility(View.GONE);
-                });
-            } else {
-                WorkspaceMotion.showChrome(appTopBar, hiddenOffset, MOTION_ENTER);
-            }
-        }
-        if (hidden) hideTaskComposerWhenOffscreen();
-        else showTaskComposer();
-    }
-
-    private void hideTaskComposerWhenOffscreen() {
-        if (taskScrollView == null || sharedComposer == null
-                || taskScrollView.getScrollY() < sharedComposer.getBottom()
-                || sharedComposer.getVisibility() != View.VISIBLE) return;
-        sharedComposer.animate().cancel();
-        sharedComposer.setTranslationY(0f);
-        sharedComposer.setAlpha(1f);
-        sharedComposer.setVisibility(View.INVISIBLE);
-    }
-
-    private void showTaskComposer() {
-        if (sharedComposer.getVisibility() == View.VISIBLE) return;
-        float hiddenOffset = -Math.max(sharedComposer.getHeight(), dp(48));
-        WorkspaceMotion.showChrome(sharedComposer, hiddenOffset, MOTION_ENTER);
-    }
-
-    private void scheduleTaskChromeRestore() {
-        if (taskChromeRestoreRunnable != null) mainHandler.removeCallbacks(taskChromeRestoreRunnable);
-        taskChromeRestoreRunnable = () -> {
-            taskChromeRestoreRunnable = null;
-            setTaskChromeHidden(false);
-        };
-        mainHandler.postDelayed(taskChromeRestoreRunnable, UiMotionPolicy.CHROME_AUTO_RESTORE_MS);
-    }
-
-    private void resetTaskChromeForModeSwitch() {
-        if (taskChromeRestoreRunnable != null) {
-            mainHandler.removeCallbacks(taskChromeRestoreRunnable);
-            taskChromeRestoreRunnable = null;
-        }
-        taskChromeHidden = false;
-        for (View view : new View[]{appTopBar, sharedComposer}) {
-            if (view == null) continue;
-            view.animate().cancel();
-            view.setTranslationY(0f);
-            view.setAlpha(1f);
-        }
     }
 
     private boolean ensureBrowserWebView() {
@@ -5993,6 +5940,12 @@ public final class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Api30Window.applyInsets(root, insets, dp(8));
+                int imeBottom = Api30Window.imeBottom(insets);
+                if (imeBottom > 0 && taskScrollView != null && quickCaptureInput != null
+                        && !webMode && quickCaptureInput.hasFocus()) {
+                    taskScrollView.post(() -> taskScrollView.smoothScrollTo(0,
+                            Math.max(0, sharedComposer.getTop() - dp(8))));
+                }
             } else {
                 // API 26-29: the decor view still fits the system windows by
                 // default, so content is already positioned below the status bar.
@@ -6440,7 +6393,6 @@ public final class MainActivity extends Activity {
     private void syncModeUi() {
         if (taskScreen == null || browserScreen == null || quickCaptureInput == null) return;
         syncBottomNavSelection();
-        if (webMode) resetTaskChromeForModeSwitch();
         if (webMode && browserChromeHidden) setBrowserChromeHidden(false);
         // Web mode is a dedicated browser workspace. Hide the task composer/dashboard
         // instead of stacking Task + Web controls and wasting the viewport.
@@ -7007,39 +6959,32 @@ public final class MainActivity extends Activity {
         searchClear.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private void appendSmartToken(String token) {
-        if (webMode || quickCaptureInput == null) return;
-        String current = quickCaptureInput.getText() == null ? "" : quickCaptureInput.getText().toString().trim();
-        String next = (current + token).trim().replaceAll("\\s{2,}", " ");
-        quickCaptureInput.setText(next);
-        quickCaptureInput.setSelection(next.length());
-        quickCaptureInput.requestFocus();
-    }
-
     private void addQuickTask() {
-        if (webMode || !canEdit()) return;
+        if (webMode) return;
+        if (!canEdit()) {
+            haptic(quickCaptureInput, HapticFeedbackConstants.REJECT);
+            showToast(storageLoadFailed
+                    ? "Tasks are read-only until saved tasks can be opened."
+                    : "Tasks are still loading.");
+            return;
+        }
         String rawTitle = quickCaptureInput.getText() == null ? "" : quickCaptureInput.getText().toString().trim();
         if (rawTitle.isEmpty()) {
-            quickCaptureInput.setError("Type a task first");
-            captureFeedback.setText("Type a task in the box above, or choose Add with a date or priority.");
-            quickCaptureInput.requestFocus();
-            haptic(quickCaptureInput, HapticFeedbackConstants.REJECT);
+            // An empty + opens the full editor instead of nagging for text first.
+            showTaskEditor(null, "");
             return;
         }
         SmartTaskDraft draft = parseSmartTaskDraft(rawTitle);
         String title = draft.title;
         if (title.isEmpty()) {
-            quickCaptureInput.setError("Type a task first");
-            captureFeedback.setText("Type a task in the box above, or choose Add with a date or priority.");
-            quickCaptureInput.requestFocus();
-            haptic(quickCaptureInput, HapticFeedbackConstants.REJECT);
+            showTaskEditor(null, rawTitle);
             return;
         }
         try {
             tasks.add(TaskLogic.create(title, draft.dueDate, draft.priority, "", draft.dueTime, null, null, null, draft.tags));
             quickCaptureInput.setText("");
             quickCaptureInput.setError(null);
-            captureFeedback.setText("Task added" + (draft.dueDate == null ? "" : " with " + dueLabelForDate(draft.dueDate)) + " and " + draft.priority + " priority. Tap Edit for more options.");
+            captureFeedback.setText("Task added" + (draft.dueDate == null ? "" : " · " + dueLabelForDate(draft.dueDate)) + " · " + draft.priority + " priority");
             haptic(quickCaptureInput, HapticFeedbackConstants.CONFIRM);
             render();
             saveTasksAsync();
@@ -9831,6 +9776,18 @@ public final class MainActivity extends Activity {
     }
 
     /** Lists the chords {@link KeyShortcuts} actually handles, so they are discoverable. */
+    private void showKeyboard(View target) {
+        if (target == null) return;
+        target.post(() -> {
+            target.requestFocus();
+            InputMethodManager inputMethodManager =
+                    (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (inputMethodManager != null) {
+                inputMethodManager.showSoftInput(target, InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+    }
+
     private void showKeyboardShortcutsDialog() {
         String[][] shortcuts = {
                 { "Ctrl + Shift + P", "Open the command palette" },

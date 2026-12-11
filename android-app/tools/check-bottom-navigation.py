@@ -34,39 +34,44 @@ check('Button moreButton = plainButton("More")' not in ACTIVITY, "Duplicate top-
 check("content.addView(sharedComposer, bottomMargin(dp(8)));" in ACTIVITY,
       "shared composer must be part of scrollable Tasks content")
 check("root.addView(sharedComposer" not in ACTIVITY, "shared composer must not be pinned as a root sibling")
-check("taskScrollView.setOnScrollChangeListener" in ACTIVITY,
-      "task ScrollView must observe scroll direction for contextual chrome")
-check("chromeActionForScrollDelta" in ACTIVITY and "CHROME_SCROLL_THRESHOLD_DP" in ACTIVITY,
-      "task chrome must respond only to meaningful vertical movement")
-check("setTaskChromeHidden" in ACTIVITY and "taskChromeHidden" in ACTIVITY,
-      "task top-bar/composer chrome must hide and reveal with scroll direction")
-check("CHROME_AUTO_RESTORE_MS" in ACTIVITY,
-      "task chrome must restore after the requested idle delay")
-check("taskScrollView.getScrollY() < sharedComposer.getBottom()" in ACTIVITY
-      and "sharedComposer.setVisibility(View.INVISIBLE)" in ACTIVITY,
-      "composer must scroll naturally and only become invisible after leaving the viewport")
+check("taskScrollView.setOnScrollChangeListener" not in ACTIVITY,
+      "the task scroller must not hide chrome while scrolling")
+check("setTaskChromeHidden" not in ACTIVITY and "CHROME_AUTO_RESTORE_MS" not in ACTIVITY,
+      "the Tasks brand header is pinned; no hide or idle-restore state may return")
 composer = ACTIVITY.split("private View buildSharedComposer() {", 1)[1].split(
     "private View buildBrowserAddressBar() {", 1)[0]
-check(composer.count('compactButton("Add task", false)') == 1,
-      "the composer must have exactly one Add task control")
-check('compactButton("+ Task"' not in composer and "addTaskShortcut" not in composer,
-      "duplicate + Task shortcut must be removed")
-check('Button searchTasksShortcut = compactButton("⌕", false)' in composer,
-      "top-right task search must use a compact icon button")
-check("quickActions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);" in composer,
-      "task search icon must be aligned at the composer’s upper-right")
+check(composer.count("shape(palette.background, 16, palette.line)") == 1,
+      "the composer must be a single hairline field")
+check("card.setBackground(null);" in composer and "card.setElevation" not in composer,
+      "the composer must not sit inside a tinted or elevated outer card")
+check('Button searchTasksShortcut = compactButton("Search", false)' in composer,
+      "task search must be reachable from a labelled composer action")
 check('searchTasksShortcut.setContentDescription("Show task search")' in composer,
-      "task search icon must have an accessible action label")
-check('view.setContentDescription(searchVisible ? "Hide task search" : "Show task search")' in composer,
-      "task search action label must reflect its expanded state")
+      "task search action must have an accessible label")
 check("searchControlView.setVisibility(searchControlView.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);" in composer,
-      "task search must expand and collapse from the icon")
+      "task search must expand and collapse from its composer action")
+check('view.setContentDescription(searchVisible ? "Hide task search" : "Show task search")' in composer,
+      "task search label must reflect its expanded state")
 check("searchHost.setVisibility(View.GONE);" in composer
       and "card.addView(searchHost, bottomMargin(dp(7)));" in composer,
       "the task search field must start collapsed inside the composer")
+check('addDetailsButton = compactButton("Details", false)' in composer
+      and "addDetailsButton.setVisibility(View.GONE);" in composer,
+      "the full editor must be offered only once a draft exists")
+check('addTaskButton = compactButton("+", true)' in composer
+      and "addQuickTask();" in composer,
+      "the + control must add the typed task immediately")
+check('addTaskButton.setContentDescription("Add this task now")' in composer,
+      "the + control must have an accessible action label")
+check("Type a task, or tap Details first" not in ACTIVITY,
+      "the composer must not nag about dates or priorities before capture")
+check('showTaskEditor(null, "");' in ACTIVITY,
+      "an empty + must open the full editor instead of refusing the tap")
+check('compactButton("Add task", false)' not in composer and "addTaskShortcut" not in composer,
+      "duplicate Add task controls must be removed")
 check('((LinearLayout) searchControlView).addView(searchRow,' in ACTIVITY
       and "content.addView(searchRow" not in ACTIVITY,
-      "the top-right affordance must reveal the single existing search field")
+      "the composer action must reveal the single existing search field")
 
 # Existing browser workspace and its compact browser chrome remain intact.
 check('browserPrivacyButton = text("ⓘ", 18' in ACTIVITY, "Browser privacy disclosure must be a compact info icon")
