@@ -318,7 +318,7 @@ online_setter = activity.split("private void setBrowserOnlineEnabled(boolean ena
 assert ".putBoolean(BROWSER_ONLINE_EXPLICIT_OPT_IN_KEY, true)" in online_setter, "the explicit opt-in marker must be saved only when Online is enabled"
 assert ".remove(BROWSER_ONLINE_EXPLICIT_OPT_IN_KEY)" in online_setter, "turning Offline off must clear the saved consent marker"
 assert "private String browserLastSearchQuery = \"\";" in activity, "browser should retain the last submitted query for provider switching"
-assert "panel.addView(browserProviderRow, bottomMargin(dp(3)));" in activity, "provider shortcuts should be positioned after the weighted WebView as a bottom strip"
+assert "home.addView(providerRail" in activity, "provider shortcuts must stay on the start page: the rail is attached after the quick-access row, not left as dead code"
 assert "browserLastSearchQuery" in activity and "selectSearchEngine(entry.searchEngine)" in activity, "provider shortcuts should reuse the previous query with the selected provider"
 assert 'compactButton("Media ↓", false)' in activity and "e.currentSrc" in activity and "e.videoWidth+'×'+e.videoHeight" in activity, "media discovery should expose direct sources and available video dimensions"
 assert "injectVideoDownloadOverlay(browserWebView);" in activity and "private void injectVideoDownloadOverlay(DaymarkWebView target)" in activity, "page finish should install the best-effort in-player download affordance"
@@ -380,8 +380,8 @@ for expected in (
     "Selecting a saved site opens its origin, not its last route",
 ):
     assert expected in disclosure_text, f"privacy disclosure must cover: {expected}"
-assert 'browserPrivacyButton = text("ⓘ", 18' in activity and 'setContentDescription("Open privacy and connection details")' in activity, "full privacy details must remain available through an accessible compact info icon"
-assert 'showInfo("Privacy & connection details", disclosureText)' in activity, "privacy details must open on tap"
+assert 'case "privacy_details":' in activity and 'showInfo("Privacy & connection details", browserPrivacyDisclosure)' in activity, "full privacy details must remain reachable from the overflow sheet after the ⓘ button left the chrome"
+assert "browserPrivacyDisclosure = disclosureText;" in activity, "privacy details must stay stored so the overflow action can open them on tap"
 assert "sanitizeStoredBrowserHistory();" in activity and "BrowserHistory.sanitizeSerialized(existing)" in activity, "legacy history must be sanitized on launch"
 assert "BrowserHistory.sanitizeUrl(url)" in activity and "BrowserHistory.add(current, safeHistoryUrl)" in activity, "each history write must pass through the sanitizer"
 history_dialog = re.search(r"private void showBrowserHistoryDialog\(\)\s*\{(.*?)\n    \}", activity, re.S)
@@ -514,7 +514,7 @@ assert "ChatGPT" in ai_catalog and "Claude" in ai_catalog and "Gemini" in ai_cat
 assert "https://chatgpt.com/" in ai_catalog and "https://claude.ai/" in ai_catalog
 assert "new Entry(\"Mistral Le Chat\"" in ai_catalog and "new Entry(\"Duck.ai\"" in ai_catalog
 assert "new Entry(\"Qwen Chat\"" in ai_catalog and "new Entry(\"Character AI\"" in ai_catalog
-assert "browserSiteButton(AiSiteCatalog.Entry entry)" in activity, "AI shortcuts must use the shared catalog entries"
+assert "handleBrowserSiteShortcutTap(AiSiteCatalog.Entry entry)" in activity, "AI shortcuts must use the shared catalog entries"
 assert "BrowserAddress.isLikelyWebAddress(value)" in activity, "provider taps must not mistake a typed URL for a question"
 assert "entry.searchEngine.searchUrl(value)" in activity, "provider tap must submit the current query without a separate Go tap"
 assert "static boolean isLikelyWebAddress(String value)" in address, "provider tap must distinguish a query from a web address"

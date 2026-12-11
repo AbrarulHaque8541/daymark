@@ -10,6 +10,8 @@ public final class BrowserToolsSheetLabels {
     public static String label(String actionId) {
         if (actionId == null) return "";
         switch (actionId) {
+            case "ai_sites":
+                return "Ask an AI site…";
             case "new_tab":
                 return "New tab";
             case "share":

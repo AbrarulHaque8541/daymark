@@ -65,18 +65,51 @@ Files (Phase 1): `android-app/app/src/main/java/com/abrar/daymark/MainActivity.j
 
 Goal: one unified omnibox, a Chrome-style engine picker, edge-to-edge pages, real downloads.
 
-- [ ] Declutter the browser top bar: one omnibox, no Go button, no `i`/`!` duplicates, no
-      second search bar; three-dot menu at the top-right of the address bar.
-- [ ] Engine logo inside the address bar opens a picker (DuckDuckGo, Google, Bing, Brave,
-      Startpage, Claude, Gemini, add engine); remove duplicated engine chip rows.
-- [ ] Vector icons for History, Bookmarks, Downloads, Extensions; tabs/settings/AI in one bar
-      or the overflow menu.
-- [ ] Full-viewport WebView with smooth toolbar auto-hide and an optional quick engine strip.
-- [ ] Real Android downloads (DownloadManager + DownloadListener) with a working Downloads
-      list; rebuilt Extensions page with format guidance, validation and working toggles.
+### Phase 2A — unified omnibox and start page (done)
+
+- [x] Declutter the browser top bar to one row: circular engine badge → omnibox → round submit
+      arrow (visible only while text is present) → `⋮`. Removed the `Go` button, the `ⓘ`
+      disclosure row, the engine/AI chip strips and the duplicate home search pill. The privacy
+      disclosure is now reached from the overflow sheet (`privacy_details`).
+- [x] Engine badge opens `showSearchProviderPicker()` (every `BrowserAddress.SearchEngine`
+      plus AI sites and "add engine"); one shared tap handler (`handleBrowserEngineShortcutTap`)
+      serves the picker, the start-page rail and the tools sheet, so the surfaces cannot drift.
+- [x] Vector icons for History, Bookmarks, Downloads and Extensions (`ic_browser_*`), all four
+      wired into the start-page quick row; Tabs and `⋮` in the toolbar, everything else grouped
+      in the tools sheet (`BrowserToolsSheetPolicy`).
+- [x] Start page actually shows the provider rail again: `browserHomeProviderRail()` was built
+      but never attached, so the engines and AI sites it offers were unreachable there. It is now
+      added after the quick row, and the source guards assert the attachment instead of the
+      deleted chip strip.
+
+### Phase 2B — full-viewport chrome and page surfaces (open)
+
+- [ ] Smooth toolbar auto-hide while scrolling the page, with the top bar returning on the
+      first upward scroll and on any page failure. Pages are already edge-to-edge inside the
+      panel; no scroll listener exists yet (`DaymarkWebView` has no scroll callback).
+- [ ] Rebuilt Extensions page with format guidance and verified working toggles. The manager,
+      import validation and recovery export exist (`showBrowserExtensionsManager()`,
+      `importExtensionFromUri()`); guidance copy and toggle behaviour still need the rebuild pass
+      and a device check.
+- [x] Real downloads: `DaymarkWebView.setDownloadListener` feeds `BrowserDownloadEnqueueGate`
+      (fail-closed), `BrowserDownloadTracker` and the in-app `DownloadManager` list, so a tapped
+      file is enqueued and listed without leaving the browser.
 
 Acceptance: a search opens full-screen, the engine can be switched from the address bar, a
 file downloads to the device and appears in Downloads, and an extension installs and toggles.
+
+Verified 2026-12-11 on the working tree (commit recorded below): `:app:assembleDebug`
+(BUILD SUCCESSFUL), `:app:testPlayDebugUnitTest` (NO-SOURCE, no JVM unit tests in the app
+module), `sh android-app/tools/check-v1-source.sh` (exit 0, all host smokes PASS) and
+`npm test` (3102 pass, 0 fail, 0 skipped). Downloads and extension behaviour are source-level
+only: runtime device behaviour is NOT TESTED (no emulator or device here).
+
+Files (Phase 2A): `android-app/app/src/main/java/com/abrar/daymark/MainActivity.java`,
+`android-app/app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java`,
+`BrowserToolsSheetLabels.java`, `res/drawable/ic_browser_{go_arrow,history,bookmarks,downloads,extensions}.xml`,
+`android-app/tools/check-browser-catalog.py`, `check-browser-provider-query.py`,
+`check-bottom-navigation.py`, `check-press-feedback.py`, `check-v1-source.sh`,
+`BrowserUxSpeedPolicySmoke.java`.
 
 ## Phase 3: Settings and deep app polish
 

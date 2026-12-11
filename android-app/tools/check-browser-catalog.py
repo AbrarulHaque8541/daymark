@@ -13,7 +13,7 @@ for engine in ("DUCKDUCKGO", "GOOGLE", "BING", "BRAVE", "STARTPAGE", "KAGI", "YO
 assert "ChatGPT" in ai and "Perplexity" in ai and "Copilot" in ai and "Grok" in ai
 assert "for (BrowserAddress.SearchEngine engine : BrowserAddress.SearchEngine.values())" in activity
 assert "isBottomShortcutProvider(engine)" in activity and "isAiProvider(engine)" in activity
-assert "browserSearchShortcutButton(engine)" in activity and "browserLastSearchQuery" in activity
+assert "handleBrowserEngineShortcutTap(" in activity and "browserLastSearchQuery" in activity
 assert "canGoBack()" in activity
 assert "DEFAULT_ONLINE_ENABLED = true" in network, "fresh installs must start Online like mainstream browsers"
 assert "Browsing starts Online." in providers, "provider guide must reflect the Online default"
@@ -23,10 +23,16 @@ assert "switch browsing Offline again from **Browser actions**" in providers
 assert "remains offline until the user enables Online" not in providers, "stale offline-mode guidance"
 assert "confirmBrowserOnlineAccess(() -> loadBrowserAddress(webAddress))" in activity
 assert "BROWSER_ONLINE_EXPLICIT_OPT_IN_KEY" in activity
-# UC-style browser home (owner request 2026-11-05): the home grid reuses the shared catalog and
-# the same tap handlers as the bottom provider chips, so tiles and chips cannot drift apart.
-assert "browserHomeSearchPill()" in activity and "browserHomeTile(" in activity, \
-    "browser home must expose the UC-style search pill and quick-access tiles"
+# UC-style browser home (owner request 2026-11-05, simplified 2026-11-10): one quick-access row
+# and one provider rail reuse the shared catalog and the same tap handlers, so tiles, rail chips
+# and the tools sheet cannot drift apart. The duplicate home search pill is gone by request: the
+# omnibox is the only search field, and it focuses the real input.
+assert "browserHomeProviderRail()" in activity and "browserHomeTile(" in activity, \
+    "browser home must wire the provider rail and quick-access tiles into the start page"
+assert "home.addView(providerRail" in activity, \
+    "the provider rail must actually be attached to the start page, not left as dead code"
+assert "browserHomeSearchPill()" not in activity, \
+    "the duplicate home search pill was removed: the real address bar is the only search field"
 assert "browserHomeScenicBackdrop()" in activity, "browser home needs its palette-aware scenic backdrop"
 assert "handleBrowserEngineShortcutTap(engine)" in activity and "handleBrowserSiteShortcutTap(entry)" in activity, \
     "home tiles and bottom chips must share one tap implementation per provider kind"

@@ -11,6 +11,7 @@ public final class BrowserToolsSheetPolicy {
     private BrowserToolsSheetPolicy() {}
 
     public enum Group {
+        AI("AI sites"),
         PAGE("Page"),
         FIND("Find"),
         LIBRARY("Library"),
@@ -25,6 +26,10 @@ public final class BrowserToolsSheetPolicy {
     }
 
     /** Action ids the host maps to existing handlers. */
+    public static final String[] AI_ACTIONS = {
+            "ai_sites"
+    };
+
     public static final String[] PAGE_ACTIONS = {
             "new_tab",
             "share",
@@ -65,6 +70,8 @@ public final class BrowserToolsSheetPolicy {
 
     public static String[] actionsFor(Group group) {
         switch (group) {
+            case AI:
+                return AI_ACTIONS;
             case PAGE:
                 return PAGE_ACTIONS;
             case FIND:

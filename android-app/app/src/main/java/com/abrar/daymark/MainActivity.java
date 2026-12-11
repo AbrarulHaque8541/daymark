@@ -40,6 +40,7 @@ import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.TypefaceSpan;
 import android.util.Log;
+import android.widget.ImageButton;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -59,6 +60,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
@@ -341,6 +343,9 @@ public final class MainActivity extends Activity {
     private final List<DaymarkWebView> browserTabs = new ArrayList<>();
     private final Map<DaymarkWebView, String> browserTabQueries = new HashMap<>();
     private Button browserTabButton;
+    private Button browserBackButton;
+    private Button browserForwardButton;
+    private Button browserReloadButton;
     private View browserFullscreenView;
     private WebChromeClient.CustomViewCallback browserFullscreenCallback;
     private int browserPreviousSystemUiVisibility;
@@ -378,11 +383,10 @@ public final class MainActivity extends Activity {
     private Runnable browserStatusHideRunnable;
     private View browserLoadProgressBar;
     private Runnable browserLoadProgressRunnable;
-    private View browserProviderRow;
     private LinearLayout browserSavedSitesContainer;
-    private TextView browserPrivacyButton;
     private String browserPrivacyDisclosure;
-    private Button browserProviderPickerButton;
+    private Button browserEngineBadge;
+    private ImageButton browserSubmitButton;
     private String browserLastSearchQuery = "";
     private String lastBrowserAddress;
     private Runnable browserLoadWatchdog;
@@ -2038,6 +2042,22 @@ public final class MainActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
+
+        browserEngineBadge = new Button(this);
+        browserEngineBadge.setAllCaps(false);
+        browserEngineBadge.setGravity(Gravity.CENTER);
+        browserEngineBadge.setTextSize(12 * textScale);
+        browserEngineBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        browserEngineBadge.setPadding(0, 0, 0, 0);
+        browserEngineBadge.setMinWidth(0);
+        browserEngineBadge.setMinimumWidth(0);
+        browserEngineBadge.setMinHeight(0);
+        browserEngineBadge.setMinimumHeight(0);
+        browserEngineBadge.setOnClickListener(view -> showSearchProviderPicker());
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        badgeParams.rightMargin = dp(6);
+        top.addView(browserEngineBadge, badgeParams);
+
         browserAddressNoticeView = new BrowserAddressNoticeView(this);
         browserAddressNoticeView.setMaxInlineWidthPx(dp(96));
         browserAddressNoticeView.setSiteInfoListener(this::showBrowserSiteInfo);
@@ -2049,6 +2069,7 @@ public final class MainActivity extends Activity {
                 navigateBrowserTo(lastBrowserAddress);
             }
         });
+        browserAddressNoticeView.setVisibility(View.GONE);
         top.addView(browserAddressNoticeView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         browserAddressInput = new EditText(this);
@@ -2065,25 +2086,28 @@ public final class MainActivity extends Activity {
         browserAddressInput.setContentDescription("Browser address and search field");
         top.addView(browserAddressInput, new LinearLayout.LayoutParams(0, dp(42), 1f));
 
-        // Visible Go button: IME Enter navigates via the editor action listener above, but
-        // keyboards that send no action/KeyEvent would otherwise have no visible trigger
-        // (#221). Never reuse the composer's webGoButton field here — reassigning it
-        // orphaned the composer's Go button reference (build order dependent).
-        Button browserGoButton = primaryButton("Go");
-        browserGoButton.setContentDescription("Open the entered web address or search");
-        browserGoButton.setOnClickListener(v -> navigateFromBrowserInput());
-        LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
-        goParams.leftMargin = dp(5);
-        top.addView(browserGoButton, goParams);
+        // Owner request (2026-12-11): the omnibox is the single place to search. The full
+        // "Go" button and the engine text chip are gone; the round arrow appears only while
+        // there is text, and the engine lives in the circular badge on the left.
+        browserSubmitButton = new ImageButton(this);
+        browserSubmitButton.setImageResource(R.drawable.ic_browser_go_arrow);
+        browserSubmitButton.setColorFilter(palette.accent);
+        browserSubmitButton.setBackground(shape(palette.surfaceAlt, 20, palette.line));
+        browserSubmitButton.setPadding(dp(8), dp(8), dp(8), dp(8));
+        browserSubmitButton.setContentDescription("Open the entered web address or search");
+        browserSubmitButton.setOnClickListener(view -> navigateFromBrowserInput());
+        browserSubmitButton.setVisibility(View.GONE);
+        LinearLayout.LayoutParams submitParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        submitParams.leftMargin = dp(6);
+        top.addView(browserSubmitButton, submitParams);
 
-        browserProviderPickerButton = compactButton(searchEngine.label + " ▾", false);
-        browserProviderPickerButton.setContentDescription("Choose a web search engine or AI assistant");
-        browserProviderPickerButton.setOnClickListener(view -> showSearchProviderPicker());
-        // Owner request (2026-11-21): the engine switcher no longer occupies the top row.
-        // It is placed into the compact bottom control row (buildBrowserScreen) so the area
-        // above the reading viewport stays free for the opt-in search filters row. Its visual
-        // metrics live with the rest of that row, so they cannot drift apart.
+        browserOverflowButton = compactButton("⋮", false);
+        browserOverflowButton.setContentDescription("Open browser actions menu");
+        browserOverflowButton.setOnClickListener(this::showBrowserOverflowMenu);
+        LinearLayout.LayoutParams overflowParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        overflowParams.leftMargin = dp(4);
+        top.addView(browserOverflowButton, overflowParams);
+
         bar.addView(top);
 
         // Keep the legacy spinner available for existing settings/state sync, but do not
@@ -2120,7 +2144,65 @@ public final class MainActivity extends Activity {
             }
             return false;
         });
+        browserAddressInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) { syncBrowserSubmitButton(); }
+        });
+        refreshBrowserEngineBadge();
+        syncBrowserSubmitButton();
         return bar;
+    }
+
+    private void syncBrowserSubmitButton() {
+        if (browserSubmitButton == null || browserAddressInput == null) return;
+        CharSequence value = browserAddressInput.getText();
+        boolean hasText = value != null && value.toString().trim().length() > 0;
+        browserSubmitButton.setVisibility(hasText ? View.VISIBLE : View.GONE);
+    }
+
+    private void refreshBrowserEngineBadge() {
+        if (browserEngineBadge == null) return;
+        int brand = browserEngineBrandColor();
+        browserEngineBadge.setText(browserEngineMark());
+        browserEngineBadge.setTextColor(palette.text);
+        browserEngineBadge.setBackground(shape(palette.surfaceAlt, 20, brand));
+        browserEngineBadge.setContentDescription(
+                "Search engine: " + searchEngine.label + ". Tap to switch engines or add one.");
+    }
+
+    private String browserEngineMark() {
+        switch (searchEngine) {
+            case DUCKDUCKGO: case DUCKDUCKGO_LITE: case DUCK_AI: return "D";
+            case GOOGLE: return "G";
+            case BING: return "b";
+            case BRAVE: return "B";
+            case STARTPAGE: return "S";
+            case YAHOO: return "Y";
+            case YANDEX: return "Y";
+            case BAIDU: return "百";
+            case CHATGPT: case PERPLEXITY: case GEMINI: case CLAUDE: case COPILOT:
+            case GROK: case DEEPSEEK: case PHIND: case KIMI: case META_AI:
+            case MISTRAL: case POE: case HUGGINGCHAT: case QWEN_CHAT: case CHARACTER_AI:
+                return "AI";
+            default:
+                String label = searchEngine.label;
+                return label.isEmpty() ? "?" : label.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        }
+    }
+
+    private int browserEngineBrandColor() {
+        switch (searchEngine) {
+            case DUCKDUCKGO: case DUCKDUCKGO_LITE: case DUCK_AI: return 0xFFC1442E;
+            case GOOGLE: return 0xFF1A56C4;
+            case BING: case COPILOT: return 0xFF005A9E;
+            case BRAVE: return 0xFFB3321B;
+            case STARTPAGE: case KAGI: return 0xFF2F2F2F;
+            case YAHOO: return 0xFF5F01D1;
+            case YANDEX: return 0xFF9E1B1B;
+            case BAIDU: return 0xFF1D4ED8;
+            default: return palette.accent;
+        }
     }
 
     private void navigateFromBrowserInput() {
@@ -2212,9 +2294,30 @@ public final class MainActivity extends Activity {
         browserToolbarScroll = toolbarScroll;
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setPadding(dp(2), 0, dp(2), 0);
         browserHomeButton = compactButton("+", false);
         browserHomeButton.setContentDescription("Open a new browser tab");
         browserHomeButton.setOnClickListener(view -> requestNewBrowserTab());
+        browserHomeButton.setVisibility(View.GONE);
+        browserBackButton = compactButton("‹", false);
+        browserBackButton.setContentDescription("Go back one page in this tab");
+        browserBackButton.setOnClickListener(view -> {
+            if (browserWebView != null && browserWebView.canGoBack()) browserWebView.goBack();
+            else showBrowserStatus("No previous page in this tab.");
+        });
+        browserForwardButton = compactButton("›", false);
+        browserForwardButton.setContentDescription("Go forward one page in this tab");
+        browserForwardButton.setOnClickListener(view -> {
+            if (browserWebView != null && browserWebView.canGoForward()) browserWebView.goForward();
+            else showBrowserStatus("No forward page in this tab.");
+        });
+        browserReloadButton = compactButton("↻", false);
+        browserReloadButton.setContentDescription("Reload the current page, or stop while it is loading");
+        browserReloadButton.setOnClickListener(view -> {
+            if (browserWebView == null) return;
+            if (browserWebView.getProgress() < 100) browserWebView.stopLoading();
+            else browserWebView.reload();
+        });
         browserHistoryButton = compactButton("Site history", false);
         browserHistoryButton.setContentDescription("View local site history, which lists validated web origins only, or clear site history and site data");
         browserHistoryButton.setOnClickListener(view -> showBrowserHistoryDialog());
@@ -2223,9 +2326,8 @@ public final class MainActivity extends Activity {
         browserSettingsButton.setContentDescription("Open Browser Settings to change Safe Browsing protection");
         browserSettingsButton.setOnClickListener(view -> showBrowserSettingsDialog());
         browserSettingsButton.setVisibility(View.GONE);
-        browserOverflowButton = compactButton("⋮", false);
-        browserOverflowButton.setContentDescription("Open browser actions menu");
-        browserOverflowButton.setOnClickListener(this::showBrowserOverflowMenu);
+        // The ⋮ menu now lives at the right edge of the address bar (buildBrowserAddressBar).
+        browserOverflowButton.setVisibility(View.GONE);
         browserTabButton = compactButton("Tabs (0)", false);
         browserTabButton.setContentDescription("Switch between open browser tabs or create a new tab");
         browserTabButton.setOnClickListener(view -> showBrowserTabsDialog());
@@ -2239,78 +2341,36 @@ public final class MainActivity extends Activity {
         browserExpandButton.setContentDescription("Open the current web page in a full-screen view");
         setControlEnabled(browserExpandButton, false);
         browserExpandButton.setOnClickListener(view -> openFullScreenWebView());
-        for (Button button : Arrays.asList(browserHomeButton, browserTabButton, browserOverflowButton)) {
+        for (Button button : Arrays.asList(browserBackButton, browserForwardButton, browserReloadButton)) {
             button.setMinHeight(dp(38));
             button.setMinimumHeight(dp(38));
-            button.setTextSize(12 * textScale);
-            button.setPadding(dp(10), 0, dp(10), 0);
+            button.setTextSize(18 * textScale);
+            button.setPadding(dp(12), 0, dp(12), 0);
             button.setBackground(pressable(palette.surfaceAlt, 22, palette.line, palette.accent));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
             params.setMargins(0, 0, dp(4), 0);
             toolbar.addView(button, params);
         }
-        // Owner request (2026-11-21): the engine switcher moved from the top row to this
-        // bottom control row, so it stays reachable while a results page is open. It shares the
-        // row's chrome metrics — same radius, same text size, same height — so it reads as part
-        // of the control strip instead of a differently-shaped chip sitting among them.
-        if (browserProviderPickerButton != null) {
-            browserProviderPickerButton.setMinHeight(dp(38));
-            browserProviderPickerButton.setMinimumHeight(dp(38));
-            browserProviderPickerButton.setTextSize(12 * textScale);
-            browserProviderPickerButton.setPadding(dp(10), 0, dp(10), 0);
-            browserProviderPickerButton.setBackground(pressable(palette.surfaceAlt, 22, palette.line, palette.accent));
-            LinearLayout.LayoutParams pickerParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
-            pickerParams.setMargins(0, 0, dp(4), 0);
-            toolbar.addView(browserProviderPickerButton, pickerParams);
-        }
+        browserTabButton.setMinHeight(dp(38));
+        browserTabButton.setMinimumHeight(dp(38));
+        browserTabButton.setTextSize(12 * textScale);
+        browserTabButton.setPadding(dp(12), 0, dp(12), 0);
+        browserTabButton.setBackground(pressable(palette.surfaceAlt, 22, palette.line, palette.accent));
+        LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
+        tabsParams.setMargins(0, 0, dp(4), 0);
+        toolbar.addView(browserTabButton, tabsParams);
         toolbarScroll.addView(toolbar);
 
         String disclosureText =
                 "Browsing is ready for explicit user-initiated navigation; no page opens until you tap Go or a site. "
                 + "The selected destination receives your query or URL and normal connection data such as your IP address "
                 + "and browser identification, and may log it; pages may contact and be logged by third-party endpoints. Android System WebView Safe Browsing is separate and platform-managed; it may contact Google/Play Services for version/device-dependent threat-list updates or URL-hash checks. The Safe Browsing provider itself is not selectable in Daymark, and Browser Settings can disable the protection feature only after a warning. WebView M126 and later may send a partial URL hash through a proxy for real-time checks; earlier versions use a local partial-hash database and may query a server on prefix match. This does not mean every full URL is sent; the method depends on the WebView version and the device settings. HTTP and HTTPS pages both open; HTTP pages are labelled \"Not encrypted\". Site history keeps only validated HTTP/HTTPS origins (scheme, host, and non-default port). Paths, queries, fragments, URL credentials, and page titles are not saved; older entries are reduced to origins when Daymark opens. Selecting a saved site opens its origin, not its last route. Site history is local but not encrypted; use Site history to clear it and Daymark's cookies/cache/storage.";
-        browserPrivacyButton = text("ⓘ", 18, palette.muted, Typeface.NORMAL);
-        browserPrivacyButton.setGravity(Gravity.CENTER);
-        browserPrivacyButton.setPadding(dp(4), 0, dp(4), 0);
-        browserPrivacyButton.setBackground(shape(palette.surface, 18, palette.line));
-        // The icon carries a short label for screen readers; the full disclosure is the
-        // dialog it opens. The previous code set a short label and then overwrote it with
-        // a 700-character paragraph, so TalkBack read an essay for one tap target.
-        browserPrivacyButton.setContentDescription("Open privacy and connection details");
-        browserPrivacyButton.setOnClickListener(view -> showInfo("Privacy & connection details", disclosureText));
+        // Owner request (2026-12-11): the ⓘ privacy button and the engine/AI shortcut strip
+        // are gone from the chrome. The disclosure text now lives only in the ⋮ menu, and the
+        // engine picker opens from the round badge on the left of the omnibox.
         browserPrivacyDisclosure = disclosureText;
-        LinearLayout privacyRow = new LinearLayout(this);
-        privacyRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        privacyRow.addView(browserPrivacyButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        panel.addView(privacyRow, bottomMargin(dp(2)));
-
-        HorizontalScrollView sitesScroll = new HorizontalScrollView(this);
-        sitesScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout sites = new LinearLayout(this);
-        sites.setOrientation(LinearLayout.HORIZONTAL);
-        // Compact cross-provider strip: common web search engines first, followed by
-        // the AI sites. These are HTTPS website shortcuts, not native/API integrations.
-        for (BrowserAddress.SearchEngine engine : BrowserAddress.SearchEngine.values()) {
-            if (isBottomShortcutProvider(engine)) sites.addView(browserSearchShortcutButton(engine));
-        }
-        for (AiSiteCatalog.Entry entry : AiSiteCatalog.entries()) {
-            sites.addView(browserSiteButton(entry));
-        }
-        Button addProvider = compactButton("+ Add", false);
-        addProvider.setContentDescription("Add or choose another search engine or AI assistant shortcut");
-        addProvider.setOnClickListener(view -> showSearchProviderPicker());
-        // Match the engine/site chips in this same strip: they are 34dp tall, so a 48dp
-        // "+ Add" stood taller than every neighbour and read as a different control.
-        LinearLayout.LayoutParams addProviderParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        addProviderParams.setMargins(0, 0, dp(5), 0);
-        sites.addView(addProvider, addProviderParams);
-        sitesScroll.addView(sites);
-        browserProviderRow = sitesScroll;
-        // The provider shortcuts are placed after the weighted WebView below so they
-        // remain a compact bottom strip while browsing.
         browserStatus = text("", 11, palette.muted, Typeface.NORMAL);
         browserStatus.setVisibility(View.GONE);
         browserStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -2357,7 +2417,6 @@ public final class MainActivity extends Activity {
         panel.addView(browserViewport, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         panel.addView(browserToolbarScroll, bottomMargin(dp(2)));
-        panel.addView(browserProviderRow, bottomMargin(dp(3)));
         return panel;
     }
 
@@ -2508,10 +2567,7 @@ public final class MainActivity extends Activity {
                 browserSearchEngineSpinner.setSelection(position);
             }
         }
-        if (browserProviderPickerButton != null) {
-            browserProviderPickerButton.setText(engine.label + " ▾");
-            browserProviderPickerButton.setContentDescription("Search provider: " + engine.label + ". Tap to change provider.");
-        }
+        refreshBrowserEngineBadge();
         // A provider switch re-runs the plain web search, so any active vertical resets.
         activeSearchVertical = null;
         updateSearchFiltersRow();
@@ -2643,25 +2699,9 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private Button browserSearchShortcutButton(BrowserAddress.SearchEngine engine) {
-        Button button = compactButton(engine.label, false);
-        button.setMinHeight(dp(34));
-        button.setMinimumHeight(dp(34));
-        button.setTextSize(11 * textScale);
-        button.setPadding(dp(9), 0, dp(9), 0);
-        button.setBackground(pressable(palette.surfaceAlt, 22, palette.line, palette.accent));
-        button.setContentDescription("Search the current query with " + engine.label);
-        button.setOnClickListener(view -> handleBrowserEngineShortcutTap(engine));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        params.setMargins(0, 0, dp(5), 0);
-        button.setLayoutParams(params);
-        return button;
-    }
-
     /**
-     * Shared tap behavior for the bottom engine chips and the home grid engine tiles, so the
-     * two surfaces can never drift apart. An empty query selects the engine and focuses the
+     * Shared tap behavior for the home provider rail and the tools-sheet provider rows, so the
+     * surfaces can never drift apart. An empty query selects the engine and focuses the
      * address bar; a typed query runs immediately with the chosen engine.
      */
     private void handleBrowserEngineShortcutTap(BrowserAddress.SearchEngine engine) {
@@ -2720,20 +2760,16 @@ public final class MainActivity extends Activity {
         navigateBrowserTo(address);
     }
 
-    private Button browserSiteButton(AiSiteCatalog.Entry entry) {
-        Button button = compactButton(entry.label, false);
-        button.setMinHeight(dp(34));
-        button.setMinimumHeight(dp(34));
-        button.setTextSize(11 * textScale);
-        button.setPadding(dp(9), 0, dp(9), 0);
-        button.setBackground(pressable(palette.surfaceAlt, 22, palette.line, palette.accent));
-        button.setContentDescription("Ask " + entry.label + " with the current search, or open its website if no question is entered");
-        button.setOnClickListener(view -> handleBrowserSiteShortcutTap(entry));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        params.setMargins(0, 0, dp(5), 0);
-        button.setLayoutParams(params);
-        return button;
+    /** Opens the AI-site chooser that now lives in the ⋮ menu instead of the start page. */
+    private void showAiSitesPicker() {
+        AiSiteCatalog.Entry[] entries = AiSiteCatalog.entries();
+        String[] labels = new String[entries.length];
+        for (int i = 0; i < entries.length; i++) labels[i] = entries[i].label;
+        new AlertDialog.Builder(this)
+                .setTitle("Ask an AI site")
+                .setItems(labels, (dialog, which) -> handleBrowserSiteShortcutTap(entries[which]))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /**
@@ -2746,36 +2782,6 @@ public final class MainActivity extends Activity {
                 new int[] { palette.background, palette.accentSoft, palette.background });
     }
 
-    /**
-     * The UC-style search pill. One tap focuses the real address bar (not a fake input) and
-     * opens the keyboard, so the pill and the toolbar can never hold different text.
-     */
-    private LinearLayout browserHomeSearchPill() {
-        LinearLayout pill = new LinearLayout(this);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setMinimumHeight(dp(52));
-        pill.setPadding(dp(14), dp(10), dp(14), dp(10));
-        pill.setBackground(pressable(palette.surface, 26, palette.line, palette.text, palette.muted));
-        pill.setContentDescription("Search the web or ask an AI. Tap to type.");
-        TextView glyph = text("🔍", 15, palette.muted, Typeface.NORMAL);
-        pill.addView(glyph);
-        pill.addView(text(" Search the web or ask an AI", 15, palette.muted, Typeface.NORMAL));
-        pill.setOnClickListener(view -> {
-            haptic(view, HapticFeedbackConstants.CONFIRM);
-            if (browserAddressInput != null) {
-                browserAddressInput.requestFocus();
-                InputMethodManager inputManager =
-                        (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (inputManager != null) {
-                    inputManager.showSoftInput(browserAddressInput, InputMethodManager.SHOW_IMPLICIT);
-                }
-            }
-            showBrowserStatus("Type your search or address, then tap Go.");
-        });
-        return pill;
-    }
-
     private LinearLayout.LayoutParams tileParams() {
         return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
     }
@@ -2784,26 +2790,30 @@ public final class MainActivity extends Activity {
      * One compact UC-style home tile: monogram badge, single-line label, one shared tap. The tap is the
      * exact handler the bottom chips use, so a tile and its chip always do the same thing.
      */
-    private LinearLayout browserHomeTile(String glyph, String label, String description, Runnable tap) {
+    private LinearLayout browserHomeTile(int iconRes, String label, String description, Runnable tap) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
-        tile.setPadding(dp(2), dp(5), dp(2), dp(5));
+        tile.setMinimumHeight(dp(78));
+        tile.setPadding(dp(4), dp(12), dp(4), dp(10));
         tile.setFocusable(true);
         tile.setClickable(true);
         tile.setContentDescription(description);
-        TextView monogram = text(glyph, 16, palette.accent, Typeface.BOLD);
-        monogram.setGravity(Gravity.CENTER);
-        monogram.setBackground(pressable(palette.suggestionSurface, 16, palette.line, palette.accent));
-        LinearLayout.LayoutParams monogramParams = new LinearLayout.LayoutParams(dp(40), dp(40));
-        tile.addView(monogram, monogramParams);
-        TextView caption = text(label, 10, palette.muted, Typeface.NORMAL);
+        tile.setBackground(pressable(palette.surface, 14, palette.line, palette.accent));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(palette.accent);
+        icon.setContentDescription(null);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(22), dp(22));
+        iconParams.bottomMargin = dp(8);
+        tile.addView(icon, iconParams);
+        TextView caption = text(label, 11, palette.muted, Typeface.NORMAL);
         caption.setMaxLines(1);
+        caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
         caption.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        captionParams.topMargin = dp(4);
-        tile.addView(caption, captionParams);
+        tile.addView(caption, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        applyPressFeedback(tile);
         tile.setOnClickListener(view -> {
             haptic(view, HapticFeedbackConstants.CONFIRM);
             tap.run();
@@ -2920,21 +2930,29 @@ public final class MainActivity extends Activity {
 
         TextView wordmark = text("daymark", 19, palette.text, Typeface.BOLD);
         wordmark.setLetterSpacing(0.01f);
-        home.addView(wordmark, bottomMargin(dp(12)));
+        home.addView(wordmark, bottomMargin(dp(6)));
 
-        home.addView(browserHomeSearchPill(), bottomMargin(dp(12)));
+        TextView hint = text("Search or type a web address in the bar above.", 12,
+                palette.muted, Typeface.NORMAL);
+        hint.setGravity(Gravity.CENTER);
+        home.addView(hint, bottomMargin(dp(20)));
 
         LinearLayout quickRow = new LinearLayout(this);
         quickRow.setOrientation(LinearLayout.HORIZONTAL);
-        quickRow.addView(browserHomeTile("H", "History", "Open saved site history",
-                this::showBrowserHistoryDialog), tileParams());
-        quickRow.addView(browserHomeTile("B", "Bookmarks", "Open saved bookmarks",
-                this::showBrowserBookmarksDialog), tileParams());
-        quickRow.addView(browserHomeTile("D", "Downloads", "Open the browser download list",
-                this::showBrowserDownloadsDialog), tileParams());
-        quickRow.addView(browserHomeTile("E", "Extensions", "Manage browser page scripts",
-                this::showBrowserExtensionsManager), tileParams());
+        quickRow.addView(browserHomeTile(R.drawable.ic_browser_history, "History",
+                "Open saved site history", this::showBrowserHistoryDialog), tileParams());
+        quickRow.addView(browserHomeTile(R.drawable.ic_browser_bookmarks, "Bookmarks",
+                "Open saved bookmarks", this::showBrowserBookmarksDialog), tileParams());
+        quickRow.addView(browserHomeTile(R.drawable.ic_browser_downloads, "Downloads",
+                "Open the browser download list", this::showBrowserDownloadsDialog), tileParams());
+        quickRow.addView(browserHomeTile(R.drawable.ic_browser_extensions, "Extensions",
+                "Manage browser page scripts", this::showBrowserExtensionsManager), tileParams());
         home.addView(quickRow, bottomMargin(dp(8)));
+
+        View providerRail = browserHomeProviderRail();
+        providerRail.setContentDescription("Search engines and AI sites, scroll horizontally");
+        home.addView(providerRail, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Optional Saved sites rail: up to four newest bookmark origins
         LinearLayout savedRailContainer = new LinearLayout(this);
@@ -2942,9 +2960,7 @@ public final class MainActivity extends Activity {
         savedRailContainer.setId(View.generateViewId());
         browserSavedSitesContainer = savedRailContainer;
         refreshSavedSitesRail();
-        home.addView(savedRailContainer, bottomMargin(dp(8)));
-
-        home.addView(browserHomeProviderRail(), bottomMargin(dp(2)));
+        home.addView(savedRailContainer, bottomMargin(dp(4)));
 
         ScrollView homeScroll = new ScrollView(this);
         homeScroll.setFillViewport(true);
@@ -3108,8 +3124,6 @@ public final class MainActivity extends Activity {
             }
         }
         browserHomeView.setVisibility(View.GONE);
-        if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-        if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.GONE);
         browserWebView.setVisibility(View.VISIBLE);
         if (!browserPreferences.getBoolean(BROWSER_DISCLOSURE_ACK_KEY, false)) {
             showBrowserStatus("Opening page. Its provider and page resources may receive requests.");
@@ -3146,8 +3160,6 @@ public final class MainActivity extends Activity {
         if (pendingBrowserWebViewState == null && !BrowserAddress.isAllowedWebUrl(lastBrowserAddress)) return;
         if (!ensureBrowserWebView()) return;
         browserHomeView.setVisibility(View.GONE);
-        if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-        if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.GONE);
         browserWebView.setVisibility(View.VISIBLE);
         boolean restored = false;
         if (pendingBrowserWebViewState != null) {
@@ -3283,7 +3295,7 @@ public final class MainActivity extends Activity {
         if (hidden && (!webMode || fullScreenWebDialog != null && fullScreenWebDialog.isShowing())) return;
         if (browserChromeHidden == hidden) return;
         browserChromeHidden = hidden;
-        View[] chrome = {browserAddressBarView, browserToolbarScroll, browserProviderRow, bottomNavigationBar};
+        View[] chrome = {browserAddressBarView, browserToolbarScroll, bottomNavigationBar};
         for (View view : chrome) {
             if (view == null) continue;
             // The address bar hides upward; the compact bottom control row and provider
@@ -3473,8 +3485,6 @@ public final class MainActivity extends Activity {
                             new IllegalStateException("A replacement WebView could not be created."));
                 }
                 if (browserHomeView != null) browserHomeView.setVisibility(View.VISIBLE);
-                if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-                if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.VISIBLE);
                 StartupDiagnostics.record(StartupDiagnostics.BROWSER_RECOVERY_EXHAUSTED, null);
                 browserDiagnostics.record(System.currentTimeMillis(), "renderer gone; automatic recovery budget spent", lastBrowserAddress, null);
                 browserLoadFailed = true;
@@ -3619,8 +3629,6 @@ public final class MainActivity extends Activity {
         browserWebView.setVisibility(View.GONE);
         if (browserHomeView != null) browserHomeView.setVisibility(View.VISIBLE);
         refreshSavedSitesRail();
-        if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-        if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.VISIBLE);
         if (browserAddressInput != null) browserAddressInput.setText("");
         if (browserStatus != null) showBrowserStatus("New tab. Enter a website or search.");
         updateBrowserTabButton();
@@ -3643,8 +3651,6 @@ public final class MainActivity extends Activity {
             openTab.setVisibility(openTab == tab && hasPage ? View.VISIBLE : View.GONE);
         }
         if (browserHomeView != null) browserHomeView.setVisibility(hasPage ? View.GONE : View.VISIBLE);
-        if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-        if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(hasPage ? View.GONE : View.VISIBLE);
         if (browserAddressInput != null) browserAddressInput.setText(hasPage ? tab.getUrl() : "");
         if (browserStatus != null) showBrowserStatus(hasPage
                 ? (tab.getTitle() == null || tab.getTitle().trim().isEmpty() ? tab.getUrl() : tab.getTitle())
@@ -3673,8 +3679,6 @@ public final class MainActivity extends Activity {
         if (browserTabs.isEmpty()) {
             browserLastSearchQuery = "";
             if (browserHomeView != null) browserHomeView.setVisibility(View.VISIBLE);
-            if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-            if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.VISIBLE);
             if (browserAddressInput != null) browserAddressInput.setText("");
             if (browserStatus != null) showBrowserStatus("No tabs open. Create a new tab to browse.");
         } else {
@@ -3814,6 +3818,9 @@ public final class MainActivity extends Activity {
     private void dispatchBrowserToolAction(String actionId) {
         if (actionId == null) return;
         switch (actionId) {
+            case "ai_sites":
+                showAiSitesPicker();
+                break;
             case "new_tab":
                 requestNewBrowserTab();
                 break;
@@ -4998,8 +5005,6 @@ public final class MainActivity extends Activity {
         discardBrowserWebView();
         if (browserHomeView != null) browserHomeView.setVisibility(View.VISIBLE);
         refreshSavedSitesRail();
-        if (browserProviderRow != null) browserProviderRow.setVisibility(View.VISIBLE);
-        if (browserPrivacyButton != null) browserPrivacyButton.setVisibility(View.VISIBLE);
         browserLastSearchQuery = "";
         activeSearchVertical = null;
         if (browserAddressInput != null) browserAddressInput.setText("");

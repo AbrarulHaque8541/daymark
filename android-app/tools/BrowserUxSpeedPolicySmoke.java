@@ -25,7 +25,13 @@ public final class BrowserUxSpeedPolicySmoke {
         // Tools sheet groups
         check(BrowserToolsSheetPolicy.preferGroupedSheet(), "grouped tools sheet preferred");
         n++;
-        check(BrowserToolsSheetPolicy.groupsInOrder().length == 5, "five tool groups");
+        StringBuilder groupTitles = new StringBuilder();
+        for (BrowserToolsSheetPolicy.Group group : BrowserToolsSheetPolicy.groupsInOrder()) {
+            if (groupTitles.length() > 0) groupTitles.append('|');
+            groupTitles.append(group.title);
+        }
+        check("AI sites|Page|Find|Library|Privacy & settings|Navigation".contentEquals(groupTitles),
+                "tool groups keep their documented order");
         n++;
         check(BrowserToolsSheetPolicy.actionsFor(BrowserToolsSheetPolicy.Group.LIBRARY).length >= 3,
                 "library group has downloads/bookmarks/history");

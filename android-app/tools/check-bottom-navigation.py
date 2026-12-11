@@ -74,10 +74,19 @@ check('((LinearLayout) searchControlView).addView(searchRow,' in ACTIVITY
       "the composer action must reveal the single existing search field")
 
 # Existing browser workspace and its compact browser chrome remain intact.
-check('browserPrivacyButton = text("ⓘ", 18' in ACTIVITY, "Browser privacy disclosure must be a compact info icon")
+# Owner request (2026-12-11): the ⓘ button left the chrome, so the disclosure must stay reachable
+# from the overflow sheet instead of disappearing with it.
+check('browserPrivacyDisclosure = disclosureText' in ACTIVITY
+      and 'case "privacy_details":' in ACTIVITY
+      and 'showInfo("Privacy & connection details", browserPrivacyDisclosure)' in ACTIVITY,
+      "Browser privacy disclosure must remain reachable from the overflow sheet")
+check('browserPrivacyButton = text("ⓘ", 18' not in ACTIVITY,
+      "the redundant ⓘ privacy button must stay out of the chrome")
 check('Button chooseProvider = compactButton("Choose search provider"' not in ACTIVITY,
       "Browser home must not show redundant provider CTA")
-check("Arrays.asList(browserHomeButton, browserTabButton, browserOverflowButton)" in ACTIVITY,
+check("for (Button button : Arrays.asList(browserBackButton, browserForwardButton,"
+      " browserReloadButton)) {" in ACTIVITY
+      and 'browserTabButton = compactButton("Tabs (0)", false)' in ACTIVITY,
       "Browser toolbar should keep only essential compact controls")
 # Owner decision #222 keeps Back / Forward / Reload out of the compact toolbar and inside the
 # browser overflow sheet. The sheet is now grouped and policy-driven, so the controls are pinned
@@ -93,7 +102,7 @@ check('case "save_as_task":' in ACTIVITY,
 check("syncBottomNavSelection();" in ACTIVITY, "syncBottomNavSelection must be called in syncModeUi")
 check("Tasks page, selected." in ACTIVITY, "Tasks selected accessibility description missing")
 check("Web browser page, selected." in ACTIVITY, "Web selected accessibility description missing")
-check("View[] chrome = {browserAddressBarView, browserToolbarScroll, browserProviderRow, bottomNavigationBar};" in ACTIVITY,
+check("View[] chrome = {browserAddressBarView, browserToolbarScroll, bottomNavigationBar};" in ACTIVITY,
       "bottomNavigationBar must remain animated alongside browser chrome")
 
 print(f"PASS bottom navigation and Tasks-home checks: {checks} assertions")

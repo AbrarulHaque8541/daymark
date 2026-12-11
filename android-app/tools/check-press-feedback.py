@@ -104,9 +104,13 @@ check("palette.warning, palette.danger" in ACTIVITY,
 check("row.setBackground(pressable(palette.surface, 20, palette.line, palette.muted));"
       not in ACTIVITY,
       "a single-label clamp on the task row is the regression PressSurfaceSmoke pins against")
-check(ACTIVITY.count("button.setBackground(pressable(palette.surfaceAlt, 22, palette.line,"
-                    " palette.accent));") == 3,
-      "all three browser chrome / shortcut button sites must keep a press background")
+check(region("for (Button button : Arrays.asList(browserBackButton, browserForwardButton,"
+             " browserReloadButton)) {",
+             "browserTabButton.setMinHeight(dp(38));",
+             "chrome nav buttons").count(
+                 "button.setBackground(pressable(palette.surfaceAlt, 22, palette.line,"
+                 " palette.accent));") == 1,
+      "the browser chrome nav buttons must keep their press background")
 check("setBackground(shape(palette.surfaceAlt, 22, palette.line))" not in ACTIVITY,
       "a resting-only shape() background must not return to the chrome buttons")
 check(region("private Button compactButton(", "private LinearLayout horizontalCard",

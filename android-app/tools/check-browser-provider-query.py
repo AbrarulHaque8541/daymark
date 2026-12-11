@@ -5,8 +5,11 @@ import sys
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
 activity = (root / "app/src/main/java/com/abrar/daymark/MainActivity.java").read_text(encoding="utf-8")
-start = activity.find("private Button browserSearchShortcutButton(")
-end = activity.find("private Button browserSiteButton(", start)
+start = activity.find("private void handleBrowserEngineShortcutTap(")
+next_method = activity.find("\n    private ", start + 1)
+next_other_method = activity.find("\n    public ", start + 1)
+candidates = [position for position in (next_method, next_other_method) if position > start]
+end = min(candidates) if candidates else len(activity)
 assert start >= 0 and end > start, "browser provider shortcut handler must remain identifiable"
 shortcut = activity[start:end]
 
