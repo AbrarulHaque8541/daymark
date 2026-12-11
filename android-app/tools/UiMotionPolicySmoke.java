@@ -17,16 +17,14 @@ public final class UiMotionPolicySmoke {
         check(UiMotionPolicy.tabSlideFraction() > 0f && UiMotionPolicy.tabSlideFraction() < 1f,
                 "tab slide fraction remains subtle and bounded");
 
-        check(UiMotionPolicy.chromeActionForScrollDelta(4, 3) == UiMotionPolicy.ChromeScrollAction.HIDE,
-                "downward scroll beyond the threshold hides task chrome");
-        check(UiMotionPolicy.chromeActionForScrollDelta(-4, 3) == UiMotionPolicy.ChromeScrollAction.SHOW,
-                "upward scroll beyond the threshold reveals task chrome");
-        check(UiMotionPolicy.chromeActionForScrollDelta(3, 3) == UiMotionPolicy.ChromeScrollAction.NONE,
-                "positive movement at the threshold does not flicker chrome");
-        check(UiMotionPolicy.chromeActionForScrollDelta(-3, 3) == UiMotionPolicy.ChromeScrollAction.NONE,
-                "negative movement at the threshold does not flicker chrome");
-        check(UiMotionPolicy.chromeActionForScrollDelta(0, 3) == UiMotionPolicy.ChromeScrollAction.NONE,
-                "no movement leaves task chrome unchanged");
+        check(!hasDeclaredMethod("chromeActionForScrollDelta"),
+                "task chrome stays pinned: no scroll-driven hide/show policy remains");
+        check(!hasDeclaredClass("ChromeScrollAction"),
+                "task chrome stays pinned: no scroll chrome action enum remains");
+        check(!hasDeclaredField("CHROME_AUTO_RESTORE_MS"),
+                "task chrome stays pinned: no idle restore timer constant remains");
+        check(!hasDeclaredMethod("setTaskChromeHidden"),
+                "task chrome stays pinned: no programmatic hide entry point remains");
 
         check(UiMotionPolicy.shouldAcceptCollapse(0L, 0L),
                 "unknown expand start accepts collapse without blocking");
@@ -47,5 +45,26 @@ public final class UiMotionPolicySmoke {
     private static void check(boolean condition, String message) {
         assertions++;
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static boolean hasDeclaredMethod(String name) {
+        for (java.lang.reflect.Method method : UiMotionPolicy.class.getDeclaredMethods()) {
+            if (method.getName().equals(name)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasDeclaredField(String name) {
+        for (java.lang.reflect.Field field : UiMotionPolicy.class.getDeclaredFields()) {
+            if (field.getName().equals(name)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasDeclaredClass(String name) {
+        for (Class<?> nested : UiMotionPolicy.class.getDeclaredClasses()) {
+            if (nested.getSimpleName().equals(name)) return true;
+        }
+        return false;
     }
 }
