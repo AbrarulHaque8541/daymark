@@ -108,6 +108,9 @@ tests/rhyme-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
+tests/asteroid-logic.test.js
+tests/asteroid-ui.test.js
+tests/asteroid-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
