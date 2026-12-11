@@ -45,9 +45,15 @@ Acceptance: opening Tasks shows a pinned header, a hairline add field that creat
 submit and on IME Done, a focus timer that is fully visible above the system navigation bar,
 and every listed action responds with its real effect.
 
-Verified 2026-12-11 with: `:app:assemblePlayDebug :app:assembleGithubSideloadDebug
-:app:testPlayDebugUnitTest :app:testGithubSideloadDebugUnitTest` (BUILD SUCCESSFUL) and
-`sh android-app/tools/check-v1-source.sh` (exit 0). Runtime device behaviour is NOT TESTED.
+Verified 2026-12-11 on `22deab4d` (pushed to `main`) with a clean build:
+`:app:assemblePlayDebug :app:assembleGithubSideloadDebug :app:lintPlayDebug
+:app:lintGithubSideloadDebug :app:compile{GithubSideload,Play}DebugAndroidTestJavaWithJavac`
+(BUILD SUCCESSFUL), `:app:testPlayDebugUnitTest :app:testGithubSideloadDebugUnitTest`
+(BUILD SUCCESSFUL, both NO-SOURCE), `sh android-app/tools/check-v1-source.sh` (260 PASS,
+0 FAIL) and the host suites `run-ui-motion-policy-tests.sh` (18 + 31 assertions),
+`run-storage-recovery-tests.sh` (74 + 27), `run-ui-feedback-policy-tests.sh`,
+`run-extension-injector-tests.sh`, `run-updater-picker-routing-tests.sh`, plus `npm test`
+(3102 pass, 0 fail). Runtime device behaviour is NOT TESTED (no emulator or device here).
 
 Files (Phase 1): `android-app/app/src/main/java/com/abrar/daymark/MainActivity.java`,
 `TaskFocusTimerPanel.java`, `UiMotionPolicy.java`, `Api30Window.java`,
