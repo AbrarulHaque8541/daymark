@@ -1,9 +1,52 @@
 /* Asteroid close-approach glance card glass polish (accent #16705f).
    Reduced-motion safe; dark-mode aware.
-   Completes residual Cycle A UI polish for the keyless asteroid card.
+   Completes residual Cycle A/B UI polish for the keyless asteroid card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result accent, empty-state,
-   and focus-visible rings. */
+   focus-visible rings, select glass styling, and result entrance. */
+
+#asteroid-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+#asteroid-form label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted, #4a5568);
+}
+@media (prefers-color-scheme: dark) {
+  #asteroid-form label {
+    color: var(--text-muted, #a0aec0);
+  }
+}
+
+#asteroid-dist {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(22, 112, 95, 0.25);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+  color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#asteroid-dist:hover {
+  border-color: rgba(22, 112, 95, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  #asteroid-dist {
+    background: rgba(20, 28, 32, 0.6);
+    border-color: rgba(42, 143, 122, 0.35);
+  }
+  #asteroid-dist:hover {
+    border-color: rgba(42, 143, 122, 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #asteroid-dist { transition: none; }
+}
 
 #asteroid-check:active, #asteroid-clear:active {
   transform: scale(0.96);
@@ -73,12 +116,20 @@
   border-left: 3px solid rgba(22, 112, 95, 0.35);
   padding-left: 8px;
   transition: background-color 0.15s ease;
+  animation: asteroid-result-in 0.35s ease-out both;
+}
+#asteroid-result .feed-list-item:nth-child(n+2) {
+  animation-delay: 0.05s;
+}
+@keyframes asteroid-result-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 #asteroid-result .feed-list-item:hover {
   background: rgba(22, 112, 95, 0.06);
 }
 @media (prefers-reduced-motion: reduce) {
-  #asteroid-result .feed-list-item { transition: none; }
+  #asteroid-result .feed-list-item { transition: none; animation: none; }
 }
 @media (prefers-color-scheme: dark) {
   #asteroid-result .feed-list-item {
@@ -94,6 +145,7 @@
   font-style: italic;
   opacity: 0.85;
   border-left-color: rgba(22, 112, 95, 0.2);
+  animation: none;
 }
 @media (prefers-color-scheme: dark) {
   #asteroid-result.is-empty .feed-list-item {
