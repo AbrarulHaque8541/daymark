@@ -111,6 +111,9 @@ tests/rnm-contract.test.js
 tests/asteroid-logic.test.js
 tests/asteroid-ui.test.js
 tests/asteroid-contract.test.js
+tests/tide-logic.test.js
+tests/tide-ui.test.js
+tests/tide-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
