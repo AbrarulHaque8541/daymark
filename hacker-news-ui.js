@@ -168,10 +168,13 @@
       }
     }
 
-    function addLine(text) {
+    function addLine(text, isPoints, pointsPct) {
       const line = doc.createElement('p');
-      line.className = 'feed-list-item';
+      line.className = 'feed-list-item' + (isPoints ? ' is-points' : '');
       line.textContent = text;
+      if (isPoints && typeof line.style.setProperty === 'function') {
+        line.style.setProperty('--hn-points', String(pointsPct) + '%');
+      }
       if (resultEl.appendChild) resultEl.appendChild(line);
       return line;
     }
@@ -195,13 +198,19 @@
         addLine('The Hacker News front page is empty right now.');
         return;
       }
+      let maxPoints = 1;
+      for (let j = 0; j < listing.items.length; j += 1) {
+        const p = listing.items[j].points || 0;
+        if (p > maxPoints) maxPoints = p;
+      }
       for (let i = 0; i < listing.items.length; i += 1) {
         const item = listing.items[i];
         const title = item.display.truncated ? item.display.text + '…' : item.display.text;
+        const pointsPct = Math.round((item.points / maxPoints) * 100);
         addLine(String(i + 1) + '. ' + title + ' · ' + item.points
           + (item.points === 1 ? ' point' : ' points') + ' · '
           + item.comments + (item.comments === 1 ? ' comment' : ' comments')
-          + ' · by ' + item.author);
+          + ' · by ' + item.author, true, pointsPct);
         addLink(item.discussionUrl, 'Discussion for: ' + title);
         if (item.url) {
           addLink(item.url, 'Story link: ' + item.url);
