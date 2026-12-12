@@ -3,7 +3,7 @@
    Completes residual Cycle B UI polish for the keyless Hacker News card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result accent, empty-state,
-   focus-visible rings, and result entrance. */
+   focus-visible rings, result entrance, and points score bar. */
 
 #hackernews-form {
   display: flex;
@@ -115,6 +115,24 @@
 @media (prefers-color-scheme: dark) {
   #hackernews-result.is-empty .feed-list-item {
     border-left-color: rgba(42, 143, 122, 0.3);
+  }
+}
+
+/* Points score glass bar (normalized 0-100 against the max points in the current listing) */
+#hackernews-result .feed-list-item.is-points {
+  position: relative;
+  background-image: linear-gradient(to right, rgba(22, 112, 95, 0.18) var(--hn-points, 0%), transparent var(--hn-points, 0%));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+@media (prefers-color-scheme: dark) {
+  #hackernews-result .feed-list-item.is-points {
+    background-image: linear-gradient(to right, rgba(42, 143, 122, 0.28) var(--hn-points, 0%), transparent var(--hn-points, 0%));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hackernews-result .feed-list-item.is-points {
+    background-image: none;
   }
 }
 
