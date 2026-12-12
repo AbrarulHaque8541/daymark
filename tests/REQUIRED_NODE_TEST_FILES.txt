@@ -114,6 +114,9 @@ tests/asteroid-contract.test.js
 tests/tide-logic.test.js
 tests/tide-ui.test.js
 tests/tide-contract.test.js
+tests/hacker-news-logic.test.js
+tests/hacker-news-ui.test.js
+tests/hacker-news-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
