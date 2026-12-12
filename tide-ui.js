@@ -12,7 +12,18 @@
 
   const CARD_ID = 'tide-card';
 
+  function ensureTidePolish(doc) {
+    if (!doc || !doc.head || typeof doc.createElement !== 'function') return;
+    if (typeof doc.querySelector === 'function' && doc.querySelector('link[href="tide-polish.css"]')) return;
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'tide-polish.css';
+    doc.head.appendChild(link);
+  }
+
+
   function ensureCard(doc) {
+    ensureTidePolish(doc);
     const existing = typeof doc.getElementById === 'function' ? doc.getElementById(CARD_ID) : null;
     if (existing) return existing;
 
