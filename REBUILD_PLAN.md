@@ -82,15 +82,19 @@ Goal: one unified omnibox, a Chrome-style engine picker, edge-to-edge pages, rea
       added after the quick row, and the source guards assert the attachment instead of the
       deleted chip strip.
 
-### Phase 2B — full-viewport chrome and page surfaces (open)
+### Phase 2B — full-viewport chrome and page surfaces (done)
 
-- [ ] Smooth toolbar auto-hide while scrolling the page, with the top bar returning on the
-      first upward scroll and on any page failure. Pages are already edge-to-edge inside the
-      panel; no scroll listener exists yet (`DaymarkWebView` has no scroll callback).
-- [ ] Rebuilt Extensions page with format guidance and verified working toggles. The manager,
-      import validation and recovery export exist (`showBrowserExtensionsManager()`,
-      `importExtensionFromUri()`); guidance copy and toggle behaviour still need the rebuild pass
-      and a device check.
+- [x] Smooth toolbar auto-hide while scrolling the page, with the top bar returning on the
+      first upward scroll and on any page failure. `BrowserChromeScrollPolicy` (JDK-only,
+      unit-tested) is fed by a non-consuming `setOnTouchListener` on the WebView: 18dp forward
+      drag hides the bar, 12dp reverse drag or any tap restores it, direction changes reset the
+      accumulator, and page start / finish / error always restores it. The old 700ms
+      `scheduleBrowserChromeRestore` snap-back is gone.
+- [x] Rebuilt Extensions page with format guidance and verified working toggles. A "What you
+      can add" card lists the accepted formats (Daymark pack `.json`, `.user.js`, `.zip`/`.xpi`/
+      `.crx`), the 5 MB limit and what is unsupported before the picker opens; install, toggle
+      and master-switch changes call `applyExtensionChangesToOpenPage()` so the open page
+      reloads; rejected imports report "Not added: …" with the supported list.
 - [x] Real downloads: `DaymarkWebView.setDownloadListener` feeds `BrowserDownloadEnqueueGate`
       (fail-closed), `BrowserDownloadTracker` and the in-app `DownloadManager` list, so a tapped
       file is enqueued and listed without leaving the browser.
@@ -98,11 +102,18 @@ Goal: one unified omnibox, a Chrome-style engine picker, edge-to-edge pages, rea
 Acceptance: a search opens full-screen, the engine can be switched from the address bar, a
 file downloads to the device and appears in Downloads, and an extension installs and toggles.
 
-Verified 2026-12-11 on the working tree (commit recorded below): `:app:assembleDebug`
-(BUILD SUCCESSFUL), `:app:testPlayDebugUnitTest` (NO-SOURCE, no JVM unit tests in the app
-module), `sh android-app/tools/check-v1-source.sh` (exit 0, all host smokes PASS) and
-`npm test` (3102 pass, 0 fail, 0 skipped). Downloads and extension behaviour are source-level
-only: runtime device behaviour is NOT TESTED (no emulator or device here).
+Verified 2026-12-13 on the working tree: `:app:assembleDebug` (BUILD SUCCESSFUL,
+`app-play-debug.apk` and `app-githubSideload-debug.apk` both written), `:app:testPlayDebugUnitTest`
+and `:app:testGithubSideloadDebugUnitTest` (NO-SOURCE, no JVM unit tests in the app module; the
+policy is covered by the host smoke below), `sh android-app/tools/check-v1-source.sh` (exit 0, 261
+PASS lines), `sh android-app/tools/run-core-tests.sh` (exit 0, 67 suites PASS) and `npm test`
+(3215 pass, 0 fail, 0 skipped). Downloads and extension behaviour are source-level only: runtime
+device behaviour is NOT TESTED (no emulator or device here).
+
+Files (Phase 2B): `android-app/app/src/main/java/com/abrar/daymark/BrowserChromeScrollPolicy.java`,
+`android-app/app/src/main/java/com/abrar/daymark/MainActivity.java`,
+`android-app/tools/BrowserChromeScrollPolicySmoke.java`, `android-app/tools/run-core-tests.sh`,
+`android-app/tools/check-v1-source.sh`.
 
 Files (Phase 2A): `android-app/app/src/main/java/com/abrar/daymark/MainActivity.java`,
 `android-app/app/src/main/java/com/abrar/daymark/BrowserToolsSheetPolicy.java`,

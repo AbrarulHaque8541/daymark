@@ -68,6 +68,7 @@ javac -encoding UTF-8 --release 17 -d "$BUILD_DIR" \
   "$ROOT/app/src/main/java/com/abrar/daymark/BrowserTabPolicy.java" \
   "$ROOT/app/src/main/java/com/abrar/daymark/BrowserSettingsPolicy.java" \
   "$ROOT/app/src/main/java/com/abrar/daymark/BrowserViewportPolicy.java" \
+  "$ROOT/app/src/main/java/com/abrar/daymark/BrowserChromeScrollPolicy.java" \
   "$ROOT/app/src/main/java/com/abrar/daymark/BrowserSelfHealingPolicy.java" \
   "$ROOT/app/src/main/java/com/abrar/daymark/BrowserDiagnostics.java" \
   "$ROOT/app/src/main/java/com/abrar/daymark/ExtensionPackageParser.java" \
@@ -125,6 +126,7 @@ javac -encoding UTF-8 --release 17 -d "$BUILD_DIR" \
   "$ROOT/tools/BrowserTabPolicySmoke.java" \
   "$ROOT/tools/BrowserSettingsPolicySmoke.java" \
   "$ROOT/tools/BrowserViewportPolicySmoke.java" \
+  "$ROOT/tools/BrowserChromeScrollPolicySmoke.java" \
   "$ROOT/tools/BrowserSelfHealingPolicySmoke.java" \
   "$ROOT/tools/BrowserDiagnosticsSmoke.java" \
   "$ROOT/tools/ExtensionPackageParserSmoke.java" \
@@ -175,6 +177,7 @@ java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserMediaPolicySmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserTabPolicySmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserSettingsPolicySmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserViewportPolicySmoke
+java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserChromeScrollPolicySmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserSelfHealingPolicySmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.BrowserDiagnosticsSmoke
 java -ea -cp "$BUILD_DIR" com.abrar.daymark.ExtensionPackageParserSmoke

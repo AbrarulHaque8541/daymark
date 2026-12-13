@@ -681,6 +681,28 @@ assert (
     and "SOFT_INPUT_ADJUST_RESIZE" in activity
 ), "API 30+ dialogs must use explicit IME insets while API 26-29 retain resize behavior"
 
+# Phase 2B: Android WebView never reports document scroll through View scroll callbacks,
+# so the top bar follows the reading gesture, every terminal page event restores the bar,
+# and the former 700 ms snap-back runnable is gone (it re-showed chrome mid-read).
+chrome_policy = (main / "java/com/abrar/daymark/BrowserChromeScrollPolicy.java").read_text(encoding="utf-8")
+assert "new BrowserChromeScrollPolicy(" in activity, "browser chrome must be driven by the gesture policy"
+assert "chromeScroll.onMove(" in activity and "chromeScroll.onRelease(" in activity, "touch moves and taps must feed the chrome policy"
+assert "setOnScrollChangeListener" not in activity, "a WebView scroll listener never fires for document scroll and must not return"
+assert "scheduleBrowserChromeRestore" not in activity and "browserChromeRestoreRunnable" not in activity, "the snap-back runnable must not return"
+assert activity.count("setBrowserChromeHidden(false);") >= 4, "page start, page finish, load error and gesture must each restore the bar"
+assert "android.view.MotionEvent.ACTION_UP" in activity and "return false;" in activity
+assert "import android" not in chrome_policy, "the chrome policy must stay JDK-only for the host suite"
+extensions = activity.split("private void showBrowserExtensionsManager()", 1)[1].split("private LinearLayout buildExtensionFormatsCard()", 1)[0]
+assert extensions.index("buildExtensionFormatsCard()") < extensions.index("REQUEST_IMPORT_EXTENSION"), \
+    "supported formats must be explained before the file picker opens"
+for expected in ("Daymark pack (.json)", "Userscript (.user.js)", "Web extension (.zip, .xpi, .crx)", "5 MB"):
+    assert expected in activity, f"extension format guide is missing: {expected}"
+assert "showExtensionChangeApplied(" in activity and "applyExtensionChangesToOpenPage()" in activity, \
+    "toggling or installing an extension must apply to the open page instead of only persisting"
+assert "browserWebView.reload();" in activity, "applying an extension change must reload the open page"
+assert "Extensions are paused. Nothing is injected" not in activity, "the duplicate paused nag line must be gone"
+assert "Not added: " in activity, "a rejected import must say it was not added and why"
+
 # One accurate summary per policy area. The previous block repeated several lines
 # verbatim and still claimed "no permissions/network" for a manifest that declares
 # INTERNET for the browser and app clients (issue #45) — a stale summary that contradicted
@@ -697,6 +719,8 @@ print("PASS browser settings: Safe Browsing defaults on, confirmed opt-out persi
 print("PASS WebView source security: Safe Browsing, mixed-content/file-access restrictions, SSL cancel, site permission denial, pop-up/download handling")
 print("PASS local browser data: capped origin-only site history, legacy-origin migration, reopen/dedup, secret redaction, and explicit history/cookie/cache/WebStorage clear")
 print("PASS accessibility/localization source checks: scalable text, labeled controls, live status, explicit English-only scope, device-locale dates")
+print("PASS browser chrome: reading gesture hides the top bar, downward drag and any tap restore it, page start/finish/error always restore it, and the snap-back timer is gone")
+print("PASS extension manager: formats explained before the picker, installs validated, and toggles/installs re-apply to the open page")
 PY
 python3 "$ROOT/tools/check-accessibility-contrast.py"
 python3 "$ROOT/tools/check-source-check-summary.py"

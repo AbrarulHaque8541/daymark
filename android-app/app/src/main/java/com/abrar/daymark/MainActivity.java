@@ -337,7 +337,6 @@ public final class MainActivity extends Activity {
     private View browserAddressBarView;
     private BrowserAddressNoticeView browserAddressNoticeView;
     private HorizontalScrollView browserToolbarScroll;
-    private Runnable browserChromeRestoreRunnable;
     private boolean browserChromeHidden;
     private DaymarkWebView browserWebView;
     private final List<DaymarkWebView> browserTabs = new ArrayList<>();
@@ -1138,7 +1137,6 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (browserChromeRestoreRunnable != null) mainHandler.removeCallbacks(browserChromeRestoreRunnable);
         unregisterDaymarkBackCallback();
         activityCallbackGate.close();
         if (undoDismissal != null) mainHandler.removeCallbacks(undoDismissal);
@@ -3313,12 +3311,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void scheduleBrowserChromeRestore() {
-        if (browserChromeRestoreRunnable != null) mainHandler.removeCallbacks(browserChromeRestoreRunnable);
-        browserChromeRestoreRunnable = () -> setBrowserChromeHidden(false);
-        mainHandler.postDelayed(browserChromeRestoreRunnable, 700L);
-    }
-
     private boolean ensureBrowserWebView() {
         return ensureBrowserWebView(false);
     }
@@ -3342,6 +3334,7 @@ public final class MainActivity extends Activity {
                 // Keep the watchdog active after navigation begins: a page can start successfully
                 // but never finish, leaving the viewport blank with no further WebView callback.
                 scheduleBrowserLoadWatchdog(url);
+                setBrowserChromeHidden(false);
                 syncBrowserButtons();
             }
 
@@ -3363,6 +3356,7 @@ public final class MainActivity extends Activity {
                 if (stagedLoadWatchdog != null) stagedLoadWatchdog.onPageFinished(url);
                 browserPageLoading = false;
                 browserLoadFailed = false;
+                setBrowserChromeHidden(false);
                 stopBrowserLoadProgress();
                 Log.i(BROWSER_LOG_TAG, "page finished: " + BrowserLogPolicy.redactedOrigin(url));
                 browserDiagnostics.record(System.currentTimeMillis(), "page finished", url, null);
@@ -3408,6 +3402,7 @@ public final class MainActivity extends Activity {
                 if (stagedLoadWatchdog != null) stagedLoadWatchdog.onReceivedError(failingUrl, safeErrorCode);
                 browserPageLoading = false;
                 browserLoadFailed = true;
+                setBrowserChromeHidden(false);
                 stopBrowserLoadProgress();
                 if (safeErrorCode == -1) {
                     showBrowserNotice(nextBrowserNoticeId("certificate-error"),
@@ -3492,12 +3487,39 @@ public final class MainActivity extends Activity {
             }
         });
         targetRef[0] = browserWebView;
-        browserWebView.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) -> {
-            if (!webMode || fullScreenWebDialog != null && fullScreenWebDialog.isShowing()) return;
-            int delta = y - oldY;
-            if (delta > dp(3)) setBrowserChromeHidden(true);
-            else if (delta < -dp(3)) setBrowserChromeHidden(false);
-            scheduleBrowserChromeRestore();
+        // WebView never reports document scroll through View callbacks, so chrome visibility
+        // follows the reading gesture itself (see BrowserChromeScrollPolicy).
+        final BrowserChromeScrollPolicy chromeScroll =
+                new BrowserChromeScrollPolicy(getResources().getDisplayMetrics().density);
+        final int[] chromeTouchY = {0};
+        browserWebView.setOnTouchListener((View view, android.view.MotionEvent event) -> {
+            if (!webMode || fullScreenWebDialog != null && fullScreenWebDialog.isShowing()) return false;
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    chromeScroll.beginGesture();
+                    chromeTouchY[0] = Math.round(event.getY());
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    int y = Math.round(event.getY());
+                    int dy = y - chromeTouchY[0];
+                    chromeTouchY[0] = y;
+                    BrowserChromeScrollPolicy.Action action = chromeScroll.onMove(dy, browserChromeHidden);
+                    if (action == BrowserChromeScrollPolicy.Action.HIDE) setBrowserChromeHidden(true);
+                    else if (action == BrowserChromeScrollPolicy.Action.SHOW) setBrowserChromeHidden(false);
+                    break;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (chromeScroll.onRelease(browserChromeHidden)
+                            == BrowserChromeScrollPolicy.Action.SHOW) {
+                        setBrowserChromeHidden(false);
+                    }
+                    break;
+                default:
+                    break;
+            }
+            // Never consume: scrolling, link taps and long-press all stay with the page.
+            return false;
         });
         browserWebView.getSettings().setBlockNetworkImage(browserImagesBlocked);
         if (browserDesktopDefault) {
@@ -3989,12 +4011,16 @@ public final class MainActivity extends Activity {
                     ext = ExtensionPackageParser.parseDaymarkJson(raw, false);
                 } else {
                     throw new IllegalArgumentException(
-                            "Unsupported extension. Use .daymark-ext.json, compatible userscript, ZIP/XPI, or CRX3.");
+                            "Unsupported file. Choose a Daymark pack (.json), a userscript (.user.js), "
+                                    + "or a .zip/.xpi/.crx web extension.");
                 }
             }
             confirmAndInstallExtension(ext);
         } catch (Exception exception) {
-            showToast("Extension rejected: " + exception.getMessage());
+            String reason = exception.getMessage();
+            showToast("Not added: " + (reason == null || reason.trim().isEmpty()
+                    ? "the file could not be read as a Daymark pack, userscript, or web extension."
+                    : reason));
         }
     }
 
@@ -4021,10 +4047,10 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Trust & add", (dialog, which) -> {
                     try {
                         new ExtensionStore(this).installUserPack(ext);
-                        showToast("Extension added: " + ext.name);
                         showBrowserExtensionsManager();
+                        showExtensionChangeApplied("Extension added: " + ext.name);
                     } catch (Exception exception) {
-                        showToast("Extension rejected: " + exception.getMessage());
+                        showToast("Not added: " + exception.getMessage());
                     }
                 })
                 .show();
@@ -4048,6 +4074,8 @@ public final class MainActivity extends Activity {
         disclosure.setLineSpacing(dp(2), 1f);
         content.addView(disclosure, bottomMargin(dp(10)));
 
+        content.addView(buildExtensionFormatsCard(), bottomMargin(dp(10)));
+
         CheckBox masterSwitch = new CheckBox(this);
         masterSwitch.setText("Run extensions in the browser");
         masterSwitch.setTextColor(palette.text);
@@ -4056,22 +4084,18 @@ public final class MainActivity extends Activity {
         masterSwitch.setContentDescription("Global extension switch. When off, no extension is injected into any page.");
         masterSwitch.setOnCheckedChangeListener((button, checked) -> {
             extensionRuntime.store().setGloballyEnabled(checked);
-            showToast(checked ? "Extensions enabled."
-                    : "Extensions paused. Nothing will be injected until you turn this back on.");
+            showExtensionChangeApplied(checked ? "Extensions enabled." :
+                    "Extensions paused. Nothing will be injected until you turn this back on.");
         });
         content.addView(masterSwitch, bottomMargin(dp(6)));
-        if (!extensionRuntime.store().isGloballyEnabled()) {
-            TextView paused = text("Extensions are paused. Nothing is injected into pages until you turn the switch back on.",
-                    12, palette.warning, Typeface.NORMAL);
-            paused.setLineSpacing(dp(2), 1f);
-            content.addView(paused, bottomMargin(dp(8)));
-        }
 
         addMalformedExtensionRecoverySection(content);
 
         if (extensions.isEmpty()) {
-            content.addView(text("No extensions installed.", 13, palette.muted, Typeface.NORMAL),
-                    bottomMargin(dp(8)));
+            TextView empty = text("No extensions installed yet. Add one with the button below.",
+                    13, palette.muted, Typeface.NORMAL);
+            empty.setLineSpacing(dp(2), 1f);
+            content.addView(empty, bottomMargin(dp(8)));
         }
         for (BrowserExtension ext : extensions) {
             LinearLayout row = new LinearLayout(this);
@@ -4088,7 +4112,7 @@ public final class MainActivity extends Activity {
             enabled.setOnCheckedChangeListener((button, checked) -> {
                 if (ext.builtIn) extensionRuntime.store().setBuiltinEnabled(ext.id, checked);
                 else extensionRuntime.store().setUserPackEnabled(ext.id, checked);
-                showToast((checked ? "Enabled: " : "Disabled: ") + ext.name);
+                showExtensionChangeApplied((checked ? "Enabled: " : "Disabled: ") + ext.name);
             });
             row.addView(enabled);
 
@@ -4165,6 +4189,49 @@ public final class MainActivity extends Activity {
         content.setTranslationY(dp(8));
         dialog.show();
         content.animate().alpha(1f).translationY(0f).setDuration(160L).start();
+    }
+
+    private LinearLayout buildExtensionFormatsCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setBackground(shape(palette.surface, 14, palette.line));
+
+        card.addView(text("What you can add", 13, palette.text, Typeface.BOLD));
+
+        TextView formats = text(
+                "Daymark pack (.json) — a pack exported from Daymark, or a JSON file with a "
+                        + "\"daymarkExtension\" block.\n"
+                        + "Userscript (.user.js) — a script with a ==UserScript== header and @match rules.\n"
+                        + "Web extension (.zip, .xpi, .crx) — only its page CSS and content scripts are used.\n"
+                        + "Limit: 5 MB per file. Only page CSS and JavaScript run; there is no toolbar popup, "
+                        + "background page, or native access.",
+                12, palette.muted, Typeface.NORMAL);
+        formats.setLineSpacing(dp(2), 1f);
+        card.addView(formats, topMargin(dp(4)));
+
+        TextView step = text(
+                "Pick a file and Daymark shows exactly what will run before anything is installed.",
+                12, palette.muted, Typeface.NORMAL);
+        step.setLineSpacing(dp(2), 1f);
+        card.addView(step, topMargin(dp(6)));
+        return card;
+    }
+
+    /**
+     * Persists nothing by itself: re-injects the current page so a toggle is visible immediately
+     * instead of appearing saved while the open page keeps running the old configuration.
+     */
+    private void showExtensionChangeApplied(String message) {
+        showToast(applyExtensionChangesToOpenPage() ? message + " Reloading the page to apply."
+                : message);
+    }
+
+    private boolean applyExtensionChangesToOpenPage() {
+        if (!webMode || browserWebView == null || isFinishing() || isDestroyed()) return false;
+        if (!BrowserAddress.isAllowedWebUrl(lastBrowserAddress)) return false;
+        browserWebView.reload();
+        return true;
     }
 
     private void addMalformedExtensionRecoverySection(LinearLayout content) {
