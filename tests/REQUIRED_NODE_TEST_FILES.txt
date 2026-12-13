@@ -117,6 +117,9 @@ tests/tide-contract.test.js
 tests/hacker-news-logic.test.js
 tests/hacker-news-ui.test.js
 tests/hacker-news-contract.test.js
+tests/nobel-logic.test.js
+tests/nobel-ui.test.js
+tests/nobel-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
