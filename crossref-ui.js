@@ -113,17 +113,26 @@
       ? require('./crossref-logic.js')
       : (root.DaymarkCrossref || null);
 
-    function status(text, isError) {
+    function status(text, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = text;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', isError === true);
+        statusEl.classList.toggle('is-success', isSuccess === true);
       }
     }
 
     function setBusy(next) {
       busy = next;
-      if (checkEl) checkEl.disabled = next;
+      if (checkEl) {
+        checkEl.disabled = next;
+        if (checkEl.classList && typeof checkEl.classList.toggle === 'function') {
+          checkEl.classList.toggle('is-busy', next);
+        }
+        if (typeof checkEl.setAttribute === 'function') {
+          checkEl.setAttribute('aria-busy', next ? 'true' : 'false');
+        }
+      }
       if (card && typeof card.setAttribute === 'function') {
         if (next) card.setAttribute('aria-busy', 'true');
         else card.removeAttribute('aria-busy');
@@ -134,6 +143,9 @@
       if (!resultEl) return;
       if (typeof resultEl.replaceChildren === 'function') resultEl.replaceChildren();
       else resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+        resultEl.classList.add('is-empty');
+      }
     }
 
     function addLine(text) {
@@ -163,9 +175,9 @@
         resultEl.classList.remove('is-empty');
       }
       const title = spotlight.titleDisplay && spotlight.titleDisplay.truncated
-        ? spotlight.titleDisplay.text + '…'
+        ? spotlight.titleDisplay.text + '\u2026'
         : spotlight.title;
-      addLine(spotlight.topic + ' · ' + String(spotlight.year));
+      addLine(spotlight.topic + ' \u00b7 ' + String(spotlight.year));
       addLine(title);
       if (spotlight.shownAuthors && spotlight.shownAuthors.length > 0) {
         let authorsLine = 'By ' + spotlight.shownAuthors.join(', ');
@@ -178,7 +190,7 @@
       }
       if (spotlight.journalDisplay) {
         addLine(spotlight.journalDisplay.truncated
-          ? spotlight.journalDisplay.text + '…'
+          ? spotlight.journalDisplay.text + '\u2026'
           : spotlight.journal);
       }
       if (spotlight.url && spotlight.doi) {
@@ -190,7 +202,7 @@
     async function onCheck() {
       if (busy) return;
       setBusy(true);
-      status('Drawing a paper from Crossref…', false);
+      status('Drawing a paper from Crossref\u2026', false);
       clearResult();
       try {
         if (!logic || typeof logic.fetchesSpotlight !== 'function') {
@@ -201,7 +213,7 @@
             : (win && typeof win.fetch === 'function' ? win.fetch.bind(win) : null)
         );
         render(spotlight);
-        status('Spotlighted a paper from Crossref.', false);
+        status('Spotlighted a paper from Crossref.', false, true);
       } catch (error) {
         const friendly = logic && typeof logic.classifiesError === 'function'
           ? logic.classifiesError(error)
@@ -215,7 +227,7 @@
     function onClear() {
       if (busy) return;
       clearResult();
-      status('Cleared. Tap Spotlight a paper for a new draw.', false);
+      status('Cleared. Tap Spotlight a paper for a new draw.', false, false);
     }
 
     function onSubmit(event) {
