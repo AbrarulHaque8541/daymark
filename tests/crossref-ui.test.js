@@ -183,6 +183,9 @@ test('a happy path renders the spotlight read-only with a pinned DOI link', asyn
   const link = result.children.find((child) => child.tagName === 'A');
   assert.equal(link.attributes.href, 'https://doi.org/10.1234/demo-paper');
   assert.equal(link.attributes.rel, 'noopener noreferrer');
+  assert.equal(env.ids['crossref-status'].classList.contains('is-success'), true, 'success flash class is set');
+  assert.equal(env.ids['crossref-status'].classList.contains('is-error'), false);
+  assert.equal(env.ids['crossref-result'].classList.contains('is-empty'), false);
   assert.equal(env.fetchCalls.length, 1);
   assert.ok(env.fetchCalls[0].url.indexOf('https://api.crossref.org/works?') === 0);
 });
@@ -193,6 +196,7 @@ test('a fetch failure degrades to a friendly status without throwing', async () 
   const statusLine = env.ids['crossref-status'];
   assert.equal(statusLine.textContent, 'The Crossref API had a server problem. Try again in a moment.');
   assert.equal(statusLine.classList.contains('is-error'), true);
+  assert.equal(statusLine.classList.contains('is-success'), false);
 });
 
 test('the busy guard swallows re-entrant draws', async () => {
@@ -215,6 +219,8 @@ test('onClear empties the view and the Clear click is wired', async () => {
   env.ids['crossref-clear'].click();
   assert.equal(env.ids['crossref-result'].children.length, 0);
   assert.ok(env.ids['crossref-status'].textContent.indexOf('Cleared') !== -1);
+  assert.equal(env.ids['crossref-result'].classList.contains('is-empty'), true);
+  assert.equal(env.ids['crossref-status'].classList.contains('is-success'), false);
 });
 
 test('attachCrossrefUi requires a document', () => {
