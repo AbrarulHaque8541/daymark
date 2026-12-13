@@ -118,12 +118,18 @@
       statusEl.textContent = text;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', isError === true);
+        statusEl.classList.toggle('is-success', isError !== true && text && text.indexOf('Spotlighted') !== -1);
       }
     }
 
     function setBusy(next) {
       busy = next;
-      if (checkEl) checkEl.disabled = next;
+      if (checkEl) {
+        checkEl.disabled = next;
+        if (checkEl.classList && typeof checkEl.classList.toggle === 'function') {
+          checkEl.classList.toggle('is-busy', next);
+        }
+      }
       if (card && typeof card.setAttribute === 'function') {
         if (next) card.setAttribute('aria-busy', 'true');
         else card.removeAttribute('aria-busy');
@@ -134,6 +140,9 @@
       if (!resultEl) return;
       if (typeof resultEl.replaceChildren === 'function') resultEl.replaceChildren();
       else resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+        resultEl.classList.add('is-empty');
+      }
     }
 
     function addLine(text) {
