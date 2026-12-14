@@ -70,8 +70,7 @@ function makeDocument(environment) {
 }
 
 function makeTextResponse(text) {
-  const bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i += 1) bytes[i] = text.charCodeAt(i) & 255;
+  const bytes = new TextEncoder().encode(text);
   return {
     ok: true,
     status: 200,
