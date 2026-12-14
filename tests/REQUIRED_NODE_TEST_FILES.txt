@@ -126,6 +126,9 @@ tests/crossref-contract.test.js
 tests/translate-logic.test.js
 tests/translate-ui.test.js
 tests/translate-contract.test.js
+tests/race-logic.test.js
+tests/race-ui.test.js
+tests/race-contract.test.js
 tests/snooze-logic.test.js
 tests/snooze-ui.test.js
 tests/space-news-logic.test.js
