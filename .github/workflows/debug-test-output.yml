@@ -25,12 +25,11 @@ jobs:
           set +e
           npm test > /tmp/tap-output.txt 2>&1
           code=$?
-          echo "exit code: $code" > /tmp/exit-code.txt
+          { echo "exit code: $code"; echo; grep -n -B 2 -A 40 "^not ok" /tmp/tap-output.txt; } > /tmp/comment.txt
           exit 0
       - name: Post output as a PR comment
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat /tmp/exit-code.txt > /tmp/comment.txt
-          tail -c 48000 /tmp/tap-output.txt >> /tmp/comment.txt
-          gh pr comment 1017 --repo AbrarulHaque8541/daymark --body-file /tmp/comment.txt
+          tail -c 48000 /tmp/comment.txt > /tmp/comment-trimmed.txt
+          gh pr comment 1017 --repo AbrarulHaque8541/daymark --body-file /tmp/comment-trimmed.txt
