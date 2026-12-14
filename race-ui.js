@@ -114,17 +114,23 @@
       ? require('./race-logic.js')
       : (root.DaymarkRace || null);
 
-    function status(text, isError) {
+    function status(text, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = text;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', isError === true);
+        statusEl.classList.toggle('is-success', isSuccess === true);
       }
     }
 
     function setBusy(next) {
       busy = next;
-      if (checkEl) checkEl.disabled = next;
+      if (checkEl) {
+        checkEl.disabled = next;
+        if (checkEl.classList && typeof checkEl.classList.toggle === 'function') {
+          checkEl.classList.toggle('is-busy', next);
+        }
+      }
       if (card && typeof card.setAttribute === 'function') {
         if (next) card.setAttribute('aria-busy', 'true');
         else card.removeAttribute('aria-busy');
@@ -135,6 +141,9 @@
       if (!resultEl) return;
       if (typeof resultEl.replaceChildren === 'function') resultEl.replaceChildren();
       else resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+        resultEl.classList.add('is-empty');
+      }
     }
 
     function addLine(text) {
@@ -184,7 +193,7 @@
     async function onCheck() {
       if (busy) return;
       setBusy(true);
-      status('Checking the season schedule…', false);
+      status('Checking the season schedule…', false, false);
       clearResult();
       try {
         if (!logic || typeof logic.fetchesNextRace !== 'function') {
@@ -196,12 +205,12 @@
           todayIso()
         );
         render(pick);
-        status('Checked with the public schedule mirror.', false);
+        status('Checked with the public schedule mirror.', false, true);
       } catch (error) {
         const friendly = logic && typeof logic.classifiesError === 'function'
           ? logic.classifiesError(error)
           : null;
-        status(friendly || 'The race schedule could not load. Try again in a moment.', true);
+        status(friendly || 'The race schedule could not load. Try again in a moment.', true, false);
       } finally {
         setBusy(false);
       }
@@ -210,7 +219,7 @@
     function onClear() {
       if (busy) return;
       clearResult();
-      status('Cleared. Tap Find next race to check the schedule again.', false);
+      status('Cleared. Tap Find next race to check the schedule again.', false, false);
     }
 
     function onSubmit(event) {
