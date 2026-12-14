@@ -114,17 +114,23 @@
       ? require('./race-logic.js')
       : (root.DaymarkRace || null);
 
-    function status(text, isError) {
+    function status(text, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = text;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', isError === true);
+        statusEl.classList.toggle('is-success', isSuccess === true);
       }
     }
 
     function setBusy(next) {
       busy = next;
-      if (checkEl) checkEl.disabled = next;
+      if (checkEl) {
+        checkEl.disabled = next;
+        if (checkEl.classList && typeof checkEl.classList.toggle === 'function') {
+          checkEl.classList.toggle('is-busy', next === true);
+        }
+      }
       if (card && typeof card.setAttribute === 'function') {
         if (next) card.setAttribute('aria-busy', 'true');
         else card.removeAttribute('aria-busy');
@@ -153,6 +159,9 @@
         resultEl.classList.remove('is-empty');
       }
       if (pick.seasonComplete || !pick.race) {
+        if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+          resultEl.classList.add('is-empty');
+        }
         addLine('The current season schedule is complete — no more races are listed.');
         addLine('Try again when the next season calendar is published.');
       } else {
@@ -196,7 +205,7 @@
           todayIso()
         );
         render(pick);
-        status('Checked with the public schedule mirror.', false);
+        status('Checked with the public schedule mirror.', false, true);
       } catch (error) {
         const friendly = logic && typeof logic.classifiesError === 'function'
           ? logic.classifiesError(error)
