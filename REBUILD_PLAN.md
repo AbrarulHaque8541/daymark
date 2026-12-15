@@ -126,8 +126,14 @@ Files (Phase 2A): `android-app/app/src/main/java/com/abrar/daymark/MainActivity.
 
 Goal: every setting is real, updates work against GitHub Releases, and nothing is clipped.
 
-- [ ] "Check for updates" queries the GitHub Releases API for `AbrarulHaque8541/daymark`,
+- [x] "Check for updates" queries the GitHub Releases API for `AbrarulHaque8541/daymark`,
       compares versions and shows loading / up-to-date / download / error states.
+      Verified 2026-12-15: `updater/GitHubReleaseClient.java` hits
+      `https://api.github.com/repos/AbrarulHaque8541/daymark/releases/latest` with SHA-256-pinned
+      APK verification (`AndroidApkVerifier`, `SafApkSaver`), and
+      `MainActivity.checkForUpdates(boolean)` (lines ~10036, wiring at ~1335/~9753) renders the
+      loading, up-to-date, download and error states. Host suites confirm wiring; device runtime
+      is NOT TESTED here (no emulator).
 - [ ] Task templates and every settings dialog: no overflow, no clipped labels, no keyboard
       overlap.
 - [ ] Every setting persists and changes behaviour (appearance, text size, high contrast,
