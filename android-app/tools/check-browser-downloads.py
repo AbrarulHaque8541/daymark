@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-root = Path(sys.argv[1])
+root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 activity = (root / "app/src/main/java/com/abrar/daymark/MainActivity.java").read_text(encoding="utf-8")
 method = activity.split("private void showBrowserDownloadsDialog()", 1)[1].split(
     "private void queueBrowserDownload(", 1

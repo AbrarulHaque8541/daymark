@@ -27,9 +27,7 @@ test('nightly placeholder guard ignores RFC 5545 VTODO identifiers but detects s
   assert.equal(marker.test('someTODOIdentifier'), false, 'embedded identifier fragments are not standalone markers');
 });
 
-test('the exact GNU grep guard excludes test/dependency directories without hiding source lines mentioning tests/', {
-  skip: process.platform !== 'linux'
-}, () => {
+test('the exact GNU grep guard excludes test/dependency directories without hiding source lines mentioning tests/', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'daymark-nightly-placeholder-'));
   try {
     fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
