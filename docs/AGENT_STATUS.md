@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261215T003500Z (Cycle A: next-race Copy details action)](./CURRENT_STATUS_20261215T003500Z.md)
 - [Daymark engineering status — 20261214T234000Z (Cycle B: next-race glance card glass polish)](./CURRENT_STATUS_20261214T234000Z.md)
 - [Daymark engineering status — 20261214T164100Z (keyless next-race glance card, branch feat/race-card-vibe-20261214)](./CURRENT_STATUS_20261214T164100Z.md)
 - [Daymark engineering status — 20261214T040337Z (keyless quick-translator glance card, branch feat/translate-card-vibe-20261214)](./CURRENT_STATUS_20261214T040337Z.md)

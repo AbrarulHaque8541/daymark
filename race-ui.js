@@ -58,6 +58,16 @@
     clearButton.setAttribute('aria-label', 'Clear the race view');
     form.appendChild(clearButton);
 
+    const copyButton = doc.createElement('button');
+    copyButton.id = 'race-copy';
+    copyButton.className = 'button button-quiet';
+    copyButton.setAttribute('type', 'button');
+    copyButton.textContent = 'Copy details';
+    copyButton.setAttribute('title', 'Copy the race details');
+    copyButton.setAttribute('aria-label', 'Copy the race details');
+    copyButton.hidden = true;
+    form.appendChild(copyButton);
+
     aside.appendChild(form);
 
     const statusLine = doc.createElement('p');
@@ -105,10 +115,12 @@
     const formEl = doc.getElementById('race-form');
     const checkEl = doc.getElementById('race-check');
     const clearEl = doc.getElementById('race-clear');
+    const copyEl = doc.getElementById('race-copy');
     const statusEl = doc.getElementById('race-status');
     const resultEl = doc.getElementById('race-result');
 
     let busy = false;
+    let lastDetails = '';
 
     const logic = (typeof require === 'function')
       ? require('./race-logic.js')
@@ -131,6 +143,7 @@
           checkEl.classList.toggle('is-busy', next);
         }
       }
+      if (copyEl) copyEl.disabled = next;
       if (card && typeof card.setAttribute === 'function') {
         if (next) card.setAttribute('aria-busy', 'true');
         else card.removeAttribute('aria-busy');
@@ -144,6 +157,8 @@
       if (resultEl.classList && typeof resultEl.classList.add === 'function') {
         resultEl.classList.add('is-empty');
       }
+      lastDetails = '';
+      if (copyEl) copyEl.hidden = true;
     }
 
     function addLine(text) {
@@ -161,19 +176,23 @@
       if (resultEl.classList && typeof resultEl.classList.remove === 'function') {
         resultEl.classList.remove('is-empty');
       }
+      const lines = [];
       if (pick.seasonComplete || !pick.race) {
-        addLine('The current season schedule is complete — no more races are listed.');
-        addLine('Try again when the next season calendar is published.');
+        lines.push('The current season schedule is complete — no more races are listed.');
+        lines.push('Try again when the next season calendar is published.');
       } else {
         const details = logic && typeof logic.describesRace === 'function'
           ? logic.describesRace(pick.race)
           : [pick.race.raceName];
-        for (let i = 0; i < details.length; i += 1) addLine(details[i]);
+        for (let i = 0; i < details.length; i += 1) lines.push(details[i]);
         if (pick.pastCount > 0) {
-          addLine(String(pick.pastCount) + ' earlier race(s) this season already ran.');
+          lines.push(String(pick.pastCount) + ' earlier race(s) this season already ran.');
         }
       }
-      addLine('From the public Ergast-compatible schedule (no account, no API key), fetched over HTTPS and shown read-only. Nothing is saved.');
+      lines.push('From the public Ergast-compatible schedule (no account, no API key), fetched over HTTPS and shown read-only. Nothing is saved.');
+      for (let i = 0; i < lines.length; i += 1) addLine(lines[i]);
+      lastDetails = lines.join('\n');
+      if (copyEl) copyEl.hidden = false;
     }
 
     function todayIso() {
@@ -222,6 +241,21 @@
       status('Cleared. Tap Find next race to check the schedule again.', false, false);
     }
 
+    async function onCopy() {
+      if (busy || !lastDetails) return;
+      try {
+        const clipboard = (win && win.navigator && win.navigator.clipboard)
+          || (typeof navigator !== 'undefined' ? navigator.clipboard : null);
+        if (!clipboard || typeof clipboard.writeText !== 'function') {
+          throw new Error('Clipboard unavailable.');
+        }
+        await clipboard.writeText(lastDetails);
+        status('Race details copied.', false, true);
+      } catch (error) {
+        status('Could not copy. Select the text manually.', true, false);
+      }
+    }
+
     function onSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       onCheck();
@@ -232,13 +266,20 @@
       onClear();
     }
 
+    function onCopyClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onCopy();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (checkEl) checkEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (copyEl) copyEl.addEventListener('click', onCopyClick);
 
     return {
       onCheck: onCheck,
       onClear: onClear,
+      onCopy: onCopy,
       detach() {
         setBusy(false);
       }
