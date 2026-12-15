@@ -105,6 +105,9 @@ tests/iss-ui.test.js
 tests/rhyme-logic.test.js
 tests/rhyme-ui.test.js
 tests/rhyme-contract.test.js
+tests/means-like-logic.test.js
+tests/means-like-ui.test.js
+tests/means-like-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
