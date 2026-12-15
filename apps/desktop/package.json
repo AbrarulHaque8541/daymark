@@ -1,0 +1,18 @@
+{
+  "name": "daymark-desktop-browser",
+  "productName": "Daymark Browser",
+  "version": "0.1.0",
+  "description": "Daymark mini browser for Windows, Linux and macOS - HTTPS-only, tracker blocking, tabbed.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/rules.test.js test/request-policy.test.js test/renderer-address-policy.test.js test/webview-popup-policy.test.js test/download-handler.test.js test/download-policy.test.js test/download-publish.test.js test/workflow-contract.test.js test/electron-runtime.test.js"
+  },
+  "devDependencies": {
+    "electron": "^45.3.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

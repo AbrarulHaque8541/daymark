@@ -1,0 +1,133 @@
+name: Android device-test release
+
+on:
+  push:
+    tags:
+      - 'v*-device-test.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-device-test-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-device-test:
+    name: Build and publish device-test APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Check out the exact release tag
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Verify tag and source commit
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" != "tag" || ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?-device-test\.[0-9]+$ ]]; then
+            echo "Expected a vMAJOR.MINOR[-PATCH]-device-test.N tag; got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          tag_ref="refs/tags/$GITHUB_REF_NAME"
+          build_commit="$(git rev-parse HEAD)"
+          tagged_commit="$(git rev-parse "${tag_ref}^{commit}")"
+          if [[ "$build_commit" != "$tagged_commit" ]]; then
+            echo "Checkout does not match the exact commit referenced by $tag_ref" >&2
+            exit 1
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          app_version="${version%-device-test.*}"
+          {
+            echo "tag=$GITHUB_REF_NAME"
+            echo "build_commit=$build_commit"
+            echo "app_version=$app_version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Validate Gradle Wrapper JAR
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - name: Provision cached Gradle 8.13
+        id: setup-gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        continue-on-error: true
+        with:
+          gradle-version: '8.13'
+          cache-provider: basic
+          validate-wrappers: false
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Report Gradle wrapper fallback
+        if: steps.setup-gradle.outcome != 'success'
+        shell: bash
+        run: echo "::warning::Gradle 8.13 cache provisioning did not complete; the checked wrapper retry helper will be used."
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
+
+      - name: Grant execute permission for Gradle wrapper
+        run: chmod +x ./gradlew
+
+      - name: Run Android host regression checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh ./tools/check-v1-source.sh
+          sh ./tools/run-storage-recovery-tests.sh
+          sh ./tools/run-updater-picker-routing-tests.sh
+
+      - name: Build and run Android variant checks
+        run: >-
+          bash tools/run-gradle-with-retry.sh --no-daemon --stacktrace --console=plain
+          assembleGithubSideloadDebug
+          lintGithubSideloadDebug
+          lintPlayDebug
+          compileGithubSideloadDebugAndroidTestJavaWithJavac
+          compilePlayDebugAndroidTestJavaWithJavac
+
+      - name: Verify device-test APK manifest identity and target SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/githubSideload/debug/app-githubSideload-debug.apk"
+          [[ -s "$apk" ]] || { echo "Device-test APK missing: $apk" >&2; exit 1; }
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          [[ -n "$sdk_root" && -d "$sdk_root/build-tools" ]] || {
+            echo "Android SDK build-tools not found" >&2
+            exit 1
+          }
+          aapt="$(find "$sdk_root/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          [[ -x "$aapt" ]] || { echo "aapt is missing from installed Android build-tools" >&2; exit 1; }
+
+          badging="$RUNNER_TEMP/daymark-device-test-badging.txt"
+          "$aapt" dump badging "$apk" > "$badging"
+          package_line="$(grep '^package: ' "$badging")"
+          application_id="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<< "$package_line")"
+          min_sdk_version="$(awk -F"'" '/^sdkVersion:/ {print $2; exit}' "$badging")"
+          target_sdk_version="$(awk -F"'" '/^targetSdkVersion:/ {print $2; exit}' "$badging")"
+
+          [[ "$application_id" == "com.abrar.daymark" ]] || {
+            echo "Unexpected device-test APK application ID: $application_id" >&2
+            exit 1
+          }
+          [[ "$min_sdk_version" == "26" ]] || {
+            echo "Unexpected device-test APK min SDK: $min_sdk_version" >&2
+            exit 1
+          }
+          echo "Device-test APK target SDK: $target_sdk_version"
+          [[ "$target_sdk_version" == "36" ]] || {
+            echo "Device-test APK must target API 36; got: $target_sdk_version" >&2
+            exit 1
+          }

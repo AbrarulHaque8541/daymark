@@ -1,0 +1,466 @@
+name: Android production release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-production-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-verify-draft:
+    if: >-
+      github.repository == 'AbrarulHaque8541/daymark' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      github.actor == 'AbrarulHaque8541' &&
+      github.triggering_actor == 'AbrarulHaque8541'
+    environment: production-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Check out exact tag
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.ref }}
+
+      - name: Verify production tag is on main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="$auth_header" \
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: gradle
+          cache-dependency-path: android-app/**/*.gradle*
+
+      - name: Set up Android SDK API 36
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
+
+      - name: Install locked Node dependencies and run repository tests before signing
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm test
+
+      - name: Run source and host regression checks before signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh ./tools/check-v1-source.sh
+          sh ./tools/run-storage-recovery-tests.sh
+          sh ./tools/run-updater-picker-routing-tests.sh
+          python3 ./tools/check-ci-test-honesty.py "$GITHUB_WORKSPACE"
+
+      - name: Validate signing secrets
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${KEYSTORE_BASE64:-}" ]] || missing+=("KEYSTORE_BASE64")
+          [[ -n "${KEYSTORE_PASSWORD:-}" ]] || missing+=("KEYSTORE_PASSWORD")
+          [[ -n "${KEY_ALIAS:-}" ]] || missing+=("KEY_ALIAS")
+          [[ -n "${KEY_PASSWORD:-}" ]] || missing+=("KEY_PASSWORD")
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing required signing secret(s): ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Restore production keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/daymark-release.keystore"
+          test -s "$RUNNER_TEMP/daymark-release.keystore"
+
+      - name: Build signed production APK and AAB
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/daymark-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleGithubSideloadRelease bundleGithubSideloadRelease lintGithubSideloadRelease
+
+      - name: Print complete release lint report on build failure
+        if: failure()
+        shell: bash
+        run: |
+          find app/build -type f \( -name 'lint-results*.txt' -o -name 'lint-report*.txt' \) -print -exec cat {} \; || true
+
+      - name: Verify package, version, and signing identity
+        id: verify
+        shell: bash
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/daymark-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/githubSideload/release/app-githubSideload-release.apk"
+          aab="app/build/outputs/bundle/githubSideloadRelease/app-githubSideload-release.aab"
+          test -s "$apk" && test -s "$aab"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          aapt="$(find "$sdk_root/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          apksigner="$(find "$sdk_root/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --verbose "$apk"
+          apk_bytes="$(stat -c%s "$apk")"
+          [[ "$apk_bytes" -ge 100000 && "$apk_bytes" -le 100000000 ]] || {
+            echo "::error::APK size outside expected bounds: $apk_bytes bytes"; exit 1;
+          }
+          unzip -tqq "$apk"
+          apk_entries="$(unzip -Z1 "$apk")"
+          grep -Fxq "AndroidManifest.xml" <<< "$apk_entries"
+          grep -Fxq "resources.arsc" <<< "$apk_entries"
+          grep -Fxq "classes.dex" <<< "$apk_entries"
+          dex_count="$(grep -Ec '^classes([0-9]+)?\.dex$' <<< "$apk_entries")"
+          [[ "$dex_count" -ge 1 ]] || { echo "::error::APK has no DEX bytecode"; exit 1; }
+          dex_bytes="$(unzip -p "$apk" classes.dex | wc -c)"
+          [[ "$dex_bytes" -ge 50000 ]] || { echo "::error::APK DEX is unexpectedly small: $dex_bytes bytes"; exit 1; }
+          badging="$( "$aapt" dump badging "$apk" )"
+          package_line="$(grep '^package: ' <<< "$badging")"
+          package_id="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$package_line")"
+          version_name="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$package_line")"
+          version_code="$(sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" <<< "$package_line")"
+          expected_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          expected_code="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
+          expected_signer="$(grep -oE '[0-9A-Fa-f]{64}' app/src/main/java/com/abrar/daymark/updater/UpdaterPublisherConfig.java | head -n 1)"
+          min_sdk_version="$(grep -m1 "^sdkVersion:" <<< "$badging" | sed -n "s/^sdkVersion:'\\([0-9][0-9]*\\)'.*/\\1/p")"
+          echo "Package ID:       $package_id"
+          echo "Version Name:     $version_name"
+          echo "Version Code:     $version_code"
+          target_sdk_version="$(awk -F"'" '/^targetSdkVersion:/ {print $2; exit}' <<< "$badging")"
+          echo "Target SDK:       $target_sdk_version"
+          echo "Expected Name:    $expected_name"
+          echo "Expected Code:    $expected_code"
+          [[ "$package_id" == "com.abrar.daymark" ]]
+          manifest_launcher="$(awk '
+            /^[\t ]*<activity([ >]|$)/ { tok=1; rel=""; main=0; launch=0 }
+            tok && rel=="" && match($0, /android:name="[^"]*"/) { rel = substr($0, RSTART+14, RLENGTH-15) }
+            tok && /android.intent.action.MAIN/ { main=1 }
+            tok && /android.intent.category.LAUNCHER/ { launch=1 }
+            /^[\t ]*<\/activity/ {
+              if (tok && main && launch && rel != "") print rel
+              tok=0
+            }
+          ' app/src/main/AndroidManifest.xml | head -n 1)"
+          [[ -n "$manifest_launcher" ]] || { echo "::error::Manifest declares no MAIN/LAUNCHER activity"; exit 1; }
+          case "$manifest_launcher" in
+            .*) expected_activity="com.abrar.daymark${manifest_launcher}" ;;
+            *) expected_activity="$manifest_launcher" ;;
+          esac
+          echo "Expected launcher Activity (from manifest): $expected_activity"
+          grep -q "^launchable-activity: name='$expected_activity'" <<< "$badging" || {
+            echo "::error::APK does not expose the expected launcher Activity ($expected_activity)"; exit 1;
+          }
+          [[ "$version_name" == "$expected_name" && "$version_code" == "$expected_code" ]]
+          [[ "$GITHUB_REF_NAME" == "v${version_name}" ]]
+          [[ "${#expected_signer}" -eq 64 ]]
+          [[ "$min_sdk_version" =~ ^[0-9]+$ ]] || { echo "::error::Unable to read minSdkVersion from APK manifest"; exit 1; }
+          [[ "$target_sdk_version" == "36" ]] || { echo "::error::Unexpected target SDK: $target_sdk_version"; exit 1; }
+          apksigner_output="$("$apksigner" verify --verbose --print-certs "$apk")"
+          actual_signer="$(printf '%s\n' "$apksigner_output" | sed -n 's/.*certificate SHA-256 digest:[[:space:]]*\([0-9A-Fa-f]*\).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')"
+          if [[ -z "$actual_signer" ]]; then
+            cert_file="$RUNNER_TEMP/release-certificate.der"
+            keytool -exportcert -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" -file "$cert_file" 2>/dev/null || true
+            if [[ -s "$cert_file" ]]; then
+              actual_signer="$(openssl dgst -sha256 -r "$cert_file" | awk '{print $1}' | tr 'A-F' 'a-f')"
+            fi
+          fi
+          echo "Expected signer: ${expected_signer,,}"
+          echo "Actual signer:   ${actual_signer}"
+          [[ "$actual_signer" == "${expected_signer,,}" ]] || { echo "::error::Release signer mismatch (expected ${expected_signer,,}, got ${actual_signer}); refusing publication."; exit 1; }
+          mkdir -p release-artifacts
+          apk_name="Daymark-v${version_name}-githubSideload.apk"
+          aab_name="Daymark-v${version_name}-githubSideload.aab"
+          cp "$apk" "release-artifacts/$apk_name"
+          cp "$aab" "release-artifacts/$aab_name"
+          (cd release-artifacts && sha256sum "$apk_name" "$aab_name" | tee SHA256SUMS.txt)
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "min_sdk_version=$min_sdk_version" >> "$GITHUB_OUTPUT"
+          echo "signer_sha256=${expected_signer,,}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$apk_name" >> "$GITHUB_OUTPUT"
+          echo "aab_name=$aab_name" >> "$GITHUB_OUTPUT"
+          echo "apk_sha=$(sha256sum "release-artifacts/$apk_name" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$apk_bytes" >> "$GITHUB_OUTPUT"
+          echo "aab_sha=$(sha256sum "release-artifacts/$aab_name" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM acceleration for emulator cold-launch gates
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          # ubuntu-24.04 runners do not ship libpulse.so.0, which qemu-system-x86_64 (bundled with the Android emulator) links against.
+          sudo apt-get install -y libpulse0 || { sudo apt-get update && sudo apt-get install -y libpulse0; }
+
+      - name: Provision Android 10 (API 29) emulator image
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$ANDROID_USER_HOME/avd}"
+          cd "${{ github.workspace }}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          test -x "$sdkmanager" || { echo "::error::sdkmanager not found at $sdkmanager"; exit 1; }
+          # 'yes' into sdkmanager --licenses receives SIGPIPE under pipefail; a nonzero exit is expected and non-fatal.
+          if ! yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null; then
+          echo "::warning::sdkmanager --licenses exited nonzero (expected: 'yes' gets SIGPIPE under pipefail); continuing, install step surfaces real license problems"
+          fi
+          "$sdkmanager" --install "system-images;android-29;google_apis;x86_64" "emulator" "platform-tools" >/dev/null
+          echo "no" | "$avdmanager" create avd -n ci29 -k "system-images;android-29;google_apis;x86_64" -d pixel_2 --force >/dev/null
+          # avdmanager writes under ANDROID_AVD_HOME; the emulator only discovers AVDs there when the variable is exported.
+          ls -l "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+
+      - name: Cold-launch signed production APK on Android 10 (API 29) emulator
+        id: api29
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$ANDROID_USER_HOME/avd}"
+          cd "${{ github.workspace }}"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          test -x "$adb" || { echo "::error::API-29 gate: adb not found: $adb"; exit 1; }
+          echo "--- /dev/kvm:"; ls -l /dev/kvm || true
+          "$ANDROID_HOME/emulator/emulator" -avd ci29 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics > "$RUNNER_TEMP/emulator29.log" 2>&1 &
+          emu_pid=$!
+          timeout 300s "$adb" wait-for-device || { tail -n 80 "$RUNNER_TEMP/emulator29.log"; "$adb" devices; echo "::error::API-29 gate: adb wait-for-device timed out or failed"; exit 1; }
+          boot=""
+          for i in $(seq 1 300); do
+            boot="$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$boot" = "1" ]; then echo "BOOT COMPLETED (poll $i)"; break; fi
+            if ! kill -0 "$emu_pid" 2>/dev/null; then tail -n 80 "$RUNNER_TEMP/emulator29.log"; echo "::error::API-29 gate: emulator process exited during boot"; exit 1; fi
+            sleep 5
+          done
+          [ "$boot" = "1" ] || { tail -n 80 "$RUNNER_TEMP/emulator29.log"; "$adb" devices; echo "::error::API-29 gate: emulator failed to boot in 1500s"; exit 1; }
+          "$adb" devices
+          PATH="$ANDROID_HOME/platform-tools:$PATH" bash android-app/tools/cold-launch-apk.sh "signed production candidate on API 29" "android-app/app/build/outputs/apk/githubSideload/release/app-githubSideload-release.apk"
+          kill "$emu_pid" 2>/dev/null || true
+          echo "API29 PRODUCTION GATE: ALL PASS"
+
+      - name: Provision Android 16 (API 36) emulator image
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$ANDROID_USER_HOME/avd}"
+          cd "${{ github.workspace }}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          test -x "$sdkmanager" || { echo "::error::sdkmanager not found at $sdkmanager"; exit 1; }
+          # 'yes' into sdkmanager --licenses receives SIGPIPE under pipefail; a nonzero exit is expected and non-fatal.
+          if ! yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null; then
+          echo "::warning::sdkmanager --licenses exited nonzero (expected: 'yes' gets SIGPIPE under pipefail); continuing, install step surfaces real license problems"
+          fi
+          "$sdkmanager" --install "platforms;android-36" "system-images;android-36;google_apis;x86_64" "emulator" "platform-tools" >/dev/null
+          echo "no" | "$avdmanager" create avd -n ci36 -k "system-images;android-36;google_apis;x86_64" -d pixel_2 --force >/dev/null
+          # avdmanager writes under ANDROID_AVD_HOME; the emulator only discovers AVDs there when the variable is exported.
+          ls -l "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+
+      - name: Cold-launch signed production APK on Android 16 (API 36) emulator
+        id: api36
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$ANDROID_USER_HOME/avd}"
+          cd "${{ github.workspace }}"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          test -x "$adb" || { echo "::error::API-36 gate: adb not found: $adb"; exit 1; }
+          echo "--- /dev/kvm:"; ls -l /dev/kvm || true
+          "$ANDROID_HOME/emulator/emulator" -avd ci36 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics > "$RUNNER_TEMP/emulator36.log" 2>&1 &
+          emu_pid=$!
+          timeout 300s "$adb" wait-for-device || { tail -n 80 "$RUNNER_TEMP/emulator36.log"; "$adb" devices; echo "::error::API-36 gate: adb wait-for-device timed out or failed"; exit 1; }
+          boot=""
+          for i in $(seq 1 300); do
+            boot="$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$boot" = "1" ]; then echo "BOOT COMPLETED (poll $i)"; break; fi
+            if ! kill -0 "$emu_pid" 2>/dev/null; then tail -n 80 "$RUNNER_TEMP/emulator36.log"; echo "::error::API-36 gate: emulator process exited during boot"; exit 1; fi
+            sleep 5
+          done
+          [ "$boot" = "1" ] || { tail -n 80 "$RUNNER_TEMP/emulator36.log"; "$adb" devices; echo "::error::API-36 gate: emulator failed to boot in 1500s"; exit 1; }
+          "$adb" devices
+          PATH="$ANDROID_HOME/platform-tools:$PATH" bash android-app/tools/cold-launch-apk.sh "signed production candidate on API 36" "android-app/app/build/outputs/apk/githubSideload/release/app-githubSideload-release.apk"
+          kill "$emu_pid" 2>/dev/null || true
+          echo "API36 PRODUCTION GATE: ALL PASS"
+
+      - name: Upload verified release payload
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: Daymark-v${{ steps.verify.outputs.version_name }}-production-release
+          path: |
+            android-app/release-artifacts/Daymark-v${{ steps.verify.outputs.version_name }}-githubSideload.apk
+            android-app/release-artifacts/Daymark-v${{ steps.verify.outputs.version_name }}-githubSideload.aab
+            android-app/release-artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Create or verify draft release for owner-device acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION_NAME: ${{ steps.verify.outputs.version_name }}
+          VERSION_CODE: ${{ steps.verify.outputs.version_code }}
+          MIN_SDK_VERSION: ${{ steps.verify.outputs.min_sdk_version }}
+          SIGNER_SHA256: ${{ steps.verify.outputs.signer_sha256 }}
+          APK_NAME: ${{ steps.verify.outputs.apk_name }}
+          AAB_NAME: ${{ steps.verify.outputs.aab_name }}
+          APK_SHA: ${{ steps.verify.outputs.apk_sha }}
+          APK_SIZE: ${{ steps.verify.outputs.apk_size }}
+          AAB_SHA: ${{ steps.verify.outputs.aab_sha }}
+        shell: bash
+        working-directory: android-app
+        run: |
+          set -euo pipefail
+          apk="release-artifacts/$APK_NAME"
+          notes="$RUNNER_TEMP/release-notes.md"
+          release_json="$RUNNER_TEMP/release.json"
+          releases_json="$RUNNER_TEMP/releases.json"
+          {
+            echo "## Daymark v$VERSION_NAME"
+            echo
+            echo 'Download **only** this one file: `'"$APK_NAME"'`.'
+            echo
+            echo 'The release attaches a single APK. The Play App Bundle (.aab) is retained as a build artifact and is not a download.'
+            echo
+            echo 'Safety: Play Protect may label a sideloaded APK as unrecognized. That alone is not a malware verdict, but a warning that explicitly says the app is harmful must not be bypassed. Stop installation, verify the APK SHA-256, package ID, version, and signer against this release, and do not install if the harmful warning persists.'
+            echo
+            echo 'Production build. Package: com.abrar.daymark. Version code:' "$VERSION_CODE"'.'
+            echo
+            echo "- APK: $APK_NAME"
+            echo "- APK SHA-256: $APK_SHA"
+            echo
+            echo "<!-- daymark-updater-v1"
+            printf '{"applicationId":"com.abrar.daymark","versionCode":%s,"minSdkVersion":%s,"signerCertificateSha256":"%s"}\n' "$VERSION_CODE" "$MIN_SDK_VERSION" "$SIGNER_SHA256"
+            echo "-->"
+          } > "$notes"
+
+          # The REST /releases/tags/{tag} endpoint returns 404 for draft releases,
+          # so resolve drafts through the releases list. Return 0 when a release
+          # has this tag; return 1 when no release has this tag; return 3 on an
+          # ambiguous duplicate, and any other nonzero code means the query
+          # itself failed. jq exits 4 when -e produces no output, which is the
+          # normal no-existing-release case, not a query failure.
+          fetch_release_by_tag() {
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$releases_json" || return 2
+            jq -e 'type == "array"' "$releases_json" >/dev/null || return 2
+            local matches
+            matches="$(jq --arg tag "$TAG" '[.[] | select(.tag_name == $tag)] | length' "$releases_json")"
+            [[ "$matches" -le 1 ]] || return 3
+            local lookup_rc=0
+            jq -e --arg tag "$TAG" '[.[] | select(.tag_name == $tag)][0] // empty' "$releases_json" > "$release_json" || lookup_rc=$?
+            case "$lookup_rc" in
+              0) return 0 ;;
+              4) return 1 ;;
+              *) return 2 ;;
+            esac
+          }
+
+          verify_draft_release() {
+            fetch_release_by_tag || { echo "::error::Draft release lookup failed for $TAG (missing or ambiguous)."; exit 1; }
+            jq -e --arg tag "$TAG" --arg title "Daymark v$VERSION_NAME" '.tag_name == $tag and .name == $title and .draft == true and .prerelease == false' "$release_json" >/dev/null || {
+              echo "::error::Expected a draft, non-prerelease release for $TAG; refusing public publication or mutation."
+              exit 1
+            }
+            actual_body="$(jq -r '.body // ""' "$release_json")"
+            grep -Fq '<!-- daymark-updater-v1' <<<"$actual_body" || { echo "::error::Draft body is missing updater metadata."; exit 1; }
+            grep -Fq '"applicationId":"com.abrar.daymark"' <<<"$actual_body" || { echo "::error::Draft metadata has wrong/missing applicationId."; exit 1; }
+            grep -Fq "\"versionCode\":$VERSION_CODE" <<<"$actual_body" || { echo "::error::Draft metadata has wrong/missing versionCode."; exit 1; }
+            grep -Fq "\"minSdkVersion\":$MIN_SDK_VERSION" <<<"$actual_body" || { echo "::error::Draft metadata has wrong/missing minSdkVersion."; exit 1; }
+            grep -Fq "\"signerCertificateSha256\":\"$SIGNER_SHA256\"" <<<"$actual_body" || { echo "::error::Draft metadata has wrong/missing signer fingerprint."; exit 1; }
+            jq -e --arg name "$APK_NAME" --arg digest "sha256:$APK_SHA" --argjson size "$APK_SIZE" \
+              '([.assets[] | select(.name | endswith(".apk"))] | length) == 1 and ([.assets[] | select(.name == $name and .state == "uploaded" and .digest == $digest and .size == $size)] | length) == 1' \
+              "$release_json" >/dev/null || {
+                echo "::error::Draft release must expose exactly one uploaded APK with the exact SHA-256 digest and byte size expected by the updater."
+                exit 1
+              }
+            mkdir -p "$RUNNER_TEMP/draft-verify"
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/draft-verify"
+            downloaded="$RUNNER_TEMP/draft-verify/$APK_NAME"
+            actual_sha="$(sha256sum "$downloaded" | awk '{print $1}')"
+            [[ "$actual_sha" == "$APK_SHA" ]] || { echo "::error::Draft APK SHA-256 mismatch: expected $APK_SHA, got $actual_sha"; exit 1; }
+          }
+
+          if fetch_release_by_tag; then
+            jq -e --arg tag "$TAG" --arg title "Daymark v$VERSION_NAME" '.tag_name == $tag and .name == $title and .draft == true and .prerelease == false' "$release_json" >/dev/null || {
+              echo "::error::A non-draft release already exists for $TAG; refusing to overwrite or republish it."
+              exit 1
+            }
+            existing_asset="$(jq -c --arg name "$APK_NAME" '[.assets[] | select(.name == $name)][0] // empty' "$release_json")"
+            if [[ -n "$existing_asset" ]]; then
+              mkdir -p "$RUNNER_TEMP/existing-draft"
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/existing-draft"
+              existing_sha="$(sha256sum "$RUNNER_TEMP/existing-draft/$APK_NAME" | awk '{print $1}')"
+              [[ "$existing_sha" == "$APK_SHA" ]] || { echo "::error::Existing draft APK differs; refusing to overwrite it. Delete the draft explicitly before retrying."; exit 1; }
+            else
+              gh release upload "$TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber=false
+            fi
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Daymark v$VERSION_NAME" --notes-file "$notes"
+          else
+            lookup_rc=$?
+            case "$lookup_rc" in
+              1) gh release create "$TAG" "$apk" --repo "$GITHUB_REPOSITORY" --title "Daymark v$VERSION_NAME" --notes-file "$notes" --draft --verify-tag ;;
+              3) echo "::error::Multiple releases already use tag $TAG; refusing to guess which one to update."; exit 1 ;;
+              *) echo "::error::Could not query existing releases (exit $lookup_rc)."; exit 1 ;;
+            esac
+          fi
+
+          verify_draft_release
+          echo "::notice::Draft release is ready and is NOT public. Owner must test this exact APK SHA-256 on the physical device, then manually publish the draft only after acceptance."
+      - name: Remove production keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/daymark-release.keystore" "$RUNNER_TEMP/release-certificate.der"

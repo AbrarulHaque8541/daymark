@@ -1,0 +1,569 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const logic = require('../task-logic.js');
+const feedLogic = require('../feed-logic.js');
+const taskMutation = require('../task-mutation-logic.js');
+
+const APP_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const STORAGE_KEY = 'daymark.tasks.v1';
+const BACKUP_KEY = `${STORAGE_KEY}.backup`;
+const FEED_KEY = 'daymark.feed.v1';
+const FEED_XML = '<rss version="2.0"><channel><title>Example feed</title><item><title>Offline story</title><link>https://example.com/story</link></item></channel></rss>';
+
+function makeLockManager() {
+  const tails = new Map();
+  const pending = new Set();
+  return {
+    request(name, options, callback) {
+      const previous = tails.get(name) || Promise.resolve();
+      let release;
+      const gate = new Promise((resolve) => { release = resolve; });
+      const tail = previous.then(() => gate);
+      tails.set(name, tail);
+      const request = previous.then(() => callback({ name, mode: options && options.mode || 'exclusive' }))
+        .finally(() => {
+          release();
+          if (tails.get(name) === tail) tails.delete(name);
+        });
+      pending.add(request);
+      return request.finally(() => pending.delete(request));
+    },
+    async settle() {
+      while (pending.size) await Promise.all(Array.from(pending));
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+}
+
+
+function streamedFeedResponse() {
+  const bytes = new TextEncoder().encode(FEED_XML);
+  let offset = 0;
+  const reader = {
+    async read() {
+      if (offset >= bytes.length) return { done: true };
+      const end = Math.min(offset + 16, bytes.length);
+      const value = bytes.slice(offset, end);
+      offset = end;
+      return { done: false, value };
+    },
+    cancel() {
+      offset = bytes.length;
+      return Promise.resolve();
+    },
+    releaseLock() {}
+  };
+  return {
+    ok: true,
+    status: 200,
+    headers: {
+      get(name) {
+        return name.toLowerCase() === 'content-length' ? String(bytes.length) : null;
+      }
+    },
+    body: { getReader: () => reader },
+    text() {
+      throw new Error('Briefing fixture must use the bounded streaming feed reader');
+    }
+  };
+}
+
+function bootApp(storedValues, failWrites = new Set(), failExport = false, supportBlob = true) {
+  const elements = new Map();
+
+  function element(selector) {
+    if (!elements.has(selector)) {
+      const classes = new Set();
+      const listeners = new Map();
+      const item = {
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        hidden: false,
+        open: false,
+        dataset: {},
+        classList: {
+          add: (name) => classes.add(name),
+          remove: (name) => classes.delete(name),
+          contains: (name) => classes.has(name),
+          toggle: (name, force) => {
+            const enabled = force === undefined ? !classes.has(name) : force;
+            if (enabled) classes.add(name);
+            else classes.delete(name);
+            return enabled;
+          }
+        },
+        addEventListener: (type, listener) => listeners.set(type, listener),
+        dispatch: (type, event = {}) => {
+          const listener = listeners.get(type);
+          if (listener) return listener({
+            preventDefault() {},
+            currentTarget: item,
+            target: item,
+            ...event
+          });
+        },
+        reset() {},
+        attributes: new Map(),
+        getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; },
+        setAttribute(name, value) { this.attributes.set(name, String(value)); },
+        removeAttribute(name) { this.attributes.delete(name); },
+        querySelector: (child) => element(`${selector} ${child}`),
+        focus() {},
+        showModal() { this.open = true; },
+        close() { this.open = false; },
+        click() { this.clicked = true; },
+        remove() {}
+      };
+      elements.set(selector, item);
+    }
+    return elements.get(selector);
+  }
+
+  let lastBlob = null;
+  const revokedObjectUrls = [];
+  const timers = new Map();
+  let nextTimerId = 1;
+  class MockBlob {
+    constructor(parts, options = {}) {
+      this.parts = parts;
+      this.type = options.type || '';
+    }
+  }
+  const mockURL = {
+    createObjectURL(blob) {
+      if (failExport) throw new Error('Blob URL creation failed');
+      lastBlob = blob;
+      return 'blob:daymark-recovery-test';
+    },
+    revokeObjectURL(url) { revokedObjectUrls.push(url); }
+  };
+
+  const localStorage = {
+    getItem: (key) => storedValues.has(key) ? storedValues.get(key) : null,
+    setItem: (key, value) => {
+      if (failWrites.has(key)) throw new Error('QuotaExceededError');
+      storedValues.set(key, String(value));
+    },
+    removeItem: (key) => storedValues.delete(key)
+  };
+  const document = {
+    hidden: false,
+    querySelector: element,
+    querySelectorAll: () => [],
+    createElement: () => element('#download-link'),
+    body: { appendChild() {} },
+    addEventListener() {}
+  };
+  const animationFrames = [];
+  const lockManager = makeLockManager();
+  class TestStorageEvent { constructor(type, init) { this.type = type; this.key = init && init.key; } }
+  const window = {
+    DaymarkLogic: logic,
+    DaymarkFeed: feedLogic,
+    DaymarkTaskMutation: taskMutation,
+    StorageEvent: TestStorageEvent,
+    navigator: { locks: lockManager },
+    requestAnimationFrame(callback) { animationFrames.push(callback); return animationFrames.length; },
+    addEventListener() {}
+  };
+
+  vm.runInNewContext(APP_SOURCE, {
+    Date,
+    Intl,
+    Math,
+    console: { warn() {} },
+    document,
+    localStorage,
+    window,
+    Blob: supportBlob ? MockBlob : undefined,
+    URL: supportBlob ? mockURL : { revokeObjectURL(url) { revokedObjectUrls.push(url); } },
+    fetch: async () => streamedFeedResponse(),
+    clearTimeout(id) { timers.delete(id); },
+    setTimeout(callback, delay = 0) {
+      const id = nextTimerId++;
+      timers.set(id, { callback, delay });
+      return id;
+    },
+    setInterval: () => 1
+  }, { filename: 'app.js' });
+
+  return {
+    elements,
+    async settle() { await lockManager.settle(); await lockManager.settle(); },
+    getLastBlob: () => lastBlob,
+    getRevokedObjectUrls: () => revokedObjectUrls.slice(),
+    getPendingTimeouts: () => Array.from(timers.entries()).map(([id, timer]) => ({ id, delay: timer.delay })),
+    lastTimeoutId: () => nextTimerId - 1,
+    runTimeout(id) {
+      const timer = timers.get(id);
+      if (!timer) return;
+      timers.delete(id);
+      timer.callback();
+    },
+    flushAnimationFrame() {
+      const callback = animationFrames.shift();
+      if (callback) callback();
+    }
+  };
+}
+
+function validTask(id, title) {
+  const timestamp = new Date().toISOString();
+  return {
+    id, title, dueDate: null, priority: 'medium', completed: false,
+    createdAt: timestamp, updatedAt: timestamp
+  };
+}
+
+test('partially rejected saved tasks survive a subsequent edit and page reload', async () => {
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([[STORAGE_KEY, original]]);
+  const first = bootApp(storedValues);
+  await first.settle();
+
+  assert.equal(storedValues.get(BACKUP_KEY), original,
+    'the full original payload is backed up when validation rejects a record');
+
+  first.elements.get('#new-title').value = 'New task';
+  await first.elements.get('#add-form').dispatch('submit');
+  assert.equal(first.elements.get('#storage-status span').textContent,
+    'Saved on this device; ignored originals remain in a recovery backup');
+  assert.equal(storedValues.get(BACKUP_KEY), original,
+    'saving valid tasks must not delete the backup containing rejected records');
+
+  const saved = JSON.parse(storedValues.get(STORAGE_KEY));
+  assert.deepEqual(saved.map((task) => task.title), ['Keep valid task', 'New task']);
+
+  const second = bootApp(storedValues);
+  await second.settle();
+  assert.equal(storedValues.get(BACKUP_KEY), original,
+    'reload must retain the partial-recovery backup after the primary store becomes valid');
+  assert.match(second.elements.get('#storage-status span').textContent,
+    /ignored originals remain in a recovery backup/);
+});
+
+test('a new partial recovery backup preserves earlier rejected task records', async () => {
+  const earlier = JSON.stringify([
+    validTask('earlier-valid', 'Earlier valid task'),
+    validTask('earlier-invalid', 'x'.repeat(170))
+  ]);
+  const current = JSON.stringify([
+    validTask('current-valid', 'Current valid task'),
+    validTask('current-invalid', 'y'.repeat(170))
+  ]);
+  const storedValues = new Map([
+    [STORAGE_KEY, current],
+    [BACKUP_KEY, earlier]
+  ]);
+
+  const first = bootApp(storedValues);
+  await first.settle();
+  const bundle = JSON.parse(storedValues.get(BACKUP_KEY));
+  assert.equal(bundle.format, 'daymark-recovery-bundle-v1');
+  assert.deepEqual(bundle.payloads, [earlier, current],
+    'backing up a new rejected payload must not overwrite the previous recovery source');
+
+  first.elements.get('#new-title').value = 'Another task';
+  await first.elements.get('#add-form').dispatch('submit');
+  assert.deepEqual(JSON.parse(storedValues.get(BACKUP_KEY)).payloads, [earlier, current],
+    'subsequent saves must retain all recovery sources');
+
+  const reloaded = bootApp(storedValues);
+  await reloaded.settle();
+  assert.deepEqual(JSON.parse(storedValues.get(BACKUP_KEY)).payloads, [earlier, current],
+    'reload must recognize the recovery bundle and retain it');
+});
+
+test('an opaque prior backup survives when a new partially invalid task payload is backed up', async () => {
+  const priorOpaqueBackup = '{older recovery bytes that are not parseable JSON';
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([
+    [STORAGE_KEY, original],
+    [BACKUP_KEY, priorOpaqueBackup]
+  ]);
+  const app = bootApp(storedValues);
+  await app.settle();
+
+  const backup = JSON.parse(storedValues.get(BACKUP_KEY));
+  assert.equal(backup.format, 'daymark-recovery-bundle-v1');
+  assert.ok(backup.payloads.includes(priorOpaqueBackup),
+    'opaque previous recovery bytes must be retained verbatim');
+  assert.ok(backup.payloads.includes(original),
+    'the newly rejected primary payload must also be retained');
+
+  app.elements.get('#new-title').value = 'Safe follow-up edit';
+  await app.elements.get('#add-form').dispatch('submit');
+  const afterSave = JSON.parse(storedValues.get(BACKUP_KEY));
+  assert.ok(afterSave.payloads.includes(priorOpaqueBackup),
+    'ordinary saves must not drop the opaque older recovery source');
+  assert.ok(afterSave.payloads.includes(original),
+    'ordinary saves must not drop the rejected task source');
+});
+
+test('a malformed backup is retained when the primary task store is healthy', async () => {
+  // Owner policy (2026-11-14): a healthy primary is not proof that a backup is redundant.
+  // These bytes may be the only surviving copy, so they are kept until the user removes them.
+  const opaque = '{previously unreadable}';
+  const storedValues = new Map([
+    [STORAGE_KEY, JSON.stringify([validTask('valid-1', 'Healthy task')])],
+    [BACKUP_KEY, opaque]
+  ]);
+  const app = bootApp(storedValues);
+  await app.settle();
+  assert.equal(storedValues.get(BACKUP_KEY), opaque,
+    'opaque backup bytes must survive a healthy primary load');
+});
+
+
+test('failed recovery backup creation never overwrites the only original task payload', async () => {
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([[STORAGE_KEY, original]]);
+  const failWrites = new Set([BACKUP_KEY]);
+  const app = bootApp(storedValues, failWrites);
+  await app.settle();
+
+  assert.equal(storedValues.get(STORAGE_KEY), original,
+    'the primary remains byte-for-byte intact when backup creation fails');
+  assert.equal(storedValues.has(BACKUP_KEY), false);
+  assert.match(app.elements.get('#storage-status span').textContent,
+    /recovery backup could not be created/i);
+
+  app.elements.get('#new-title').value = 'First unsaved edit';
+  await app.elements.get('#add-form').dispatch('submit');
+  assert.equal(storedValues.get(STORAGE_KEY), original,
+    'a later task save must not overwrite the only original copy');
+
+  failWrites.delete(BACKUP_KEY);
+  app.elements.get('#new-title').value = 'Retry after freeing storage';
+  await app.elements.get('#add-form').dispatch('submit');
+
+  assert.equal(storedValues.get(BACKUP_KEY), original,
+    'retry must create the recovery backup before changing primary storage');
+  const saved = JSON.parse(storedValues.get(STORAGE_KEY));
+  assert.ok(saved.some((task) => task.title === 'First unsaved edit'));
+  assert.ok(saved.some((task) => task.title === 'Retry after freeing storage'));
+});
+
+test('recovery backup export preserves a second user gesture for browser download', async () => {
+  const opaque = '{older opaque recovery bytes';
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([
+    [STORAGE_KEY, original],
+    [BACKUP_KEY, opaque]
+  ]);
+  const app = bootApp(storedValues);
+  await app.settle();
+
+  const backupRaw = storedValues.get(BACKUP_KEY);
+  const action = app.elements.get('#toast-action');
+  assert.equal(action.hidden, false, 'recovery toast exposes an export action');
+  assert.equal(action.textContent, 'Export recovery');
+
+  // First tap prepares the Blob but does not attempt a delayed download.
+  action.dispatch('click');
+  const status = app.elements.get('#toast');
+  assert.match(status.textContent, /Recovery backup prepared\. Tap Download now to save the file\./);
+  assert.equal(action.hidden, false);
+  assert.equal(action.textContent, 'Download now');
+  assert.equal(app.elements.has('#download-link'), false,
+    'preparation must not consume the first tap by starting a download');
+  assert.equal(app.getLastBlob().parts[0], backupRaw,
+    'prepared Blob contains the exact retained recovery bytes');
+
+  // Second tap is a real user gesture and triggers anchor.click() synchronously.
+  action.dispatch('click');
+  const link = app.elements.get('#download-link');
+  assert.equal(link.clicked, true, 'download starts from the explicit second user gesture');
+  assert.equal(link.download, 'daymark-recovery-backup.txt');
+  assert.equal(link.href, 'blob:daymark-recovery-test');
+  assert.match(status.textContent, /Recovery backup exported/);
+  const revokeTimer = app.getPendingTimeouts().find((timer) => timer.delay === 1000);
+  assert.ok(revokeTimer, 'successful download schedules object URL cleanup');
+  app.runTimeout(revokeTimer.id);
+  assert.deepEqual(app.getRevokedObjectUrls(), ['blob:daymark-recovery-test'],
+    'object URL is revoked after the browser has had time to consume the download');
+});
+
+
+test('recovery export releases its prepared object URL when the action expires', async () => {
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([[STORAGE_KEY, original]]);
+  const app = bootApp(storedValues);
+  await app.settle();
+  const action = app.elements.get('#toast-action');
+
+  action.dispatch('click');
+  assert.equal(app.getRevokedObjectUrls().length, 0,
+    'the prepared URL remains available while the explicit download action is visible');
+  const expiryTimer = app.lastTimeoutId();
+  app.runTimeout(expiryTimer);
+
+  assert.deepEqual(app.getRevokedObjectUrls(), ['blob:daymark-recovery-test'],
+    'ignoring Download now must revoke the prepared object URL');
+  assert.match(app.elements.get('#toast').textContent, /Recovery export expired/);
+  assert.equal(action.hidden, true,
+    'the expired download action must no longer be available');
+});
+
+
+test('recovery export reports Blob preparation failure without offering a broken download', async () => {
+  const original = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([[STORAGE_KEY, original]]);
+  const app = bootApp(storedValues, new Set(), true);
+  await app.settle();
+  const action = app.elements.get('#toast-action');
+
+  action.dispatch('click');
+  const status = app.elements.get('#toast');
+  assert.equal(status.textContent, 'Recovery backup export is not available in this browser.');
+  assert.equal(action.hidden, true,
+    'a failed Blob preparation must not expose a Download now action');
+  assert.equal(app.elements.has('#download-link'), false,
+    'failed preparation must not create or click a download link');
+});
+
+
+
+test('recovery export uses encoded data URL when Blob URL APIs are unavailable', async () => {
+  const priorOpaque = '{older opaque + recovery bytes\\nनमस्ते';
+  const primary = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const storedValues = new Map([
+    [STORAGE_KEY, primary],
+    [BACKUP_KEY, priorOpaque]
+  ]);
+  const app = bootApp(storedValues, new Set(), false, false);
+  const raw = storedValues.get(BACKUP_KEY);
+  const action = app.elements.get('#toast-action');
+
+  assert.equal(action.hidden, false);
+  assert.equal(action.textContent, 'Export recovery');
+  action.dispatch('click');
+
+  const status = app.elements.get('#toast');
+  assert.match(status.textContent, /Recovery backup prepared\. Tap Download now to save the file\./);
+  assert.equal(action.textContent, 'Download now');
+  assert.equal(app.getLastBlob(), null, 'fallback must not depend on Blob support');
+
+  action.dispatch('click');
+  const link = app.elements.get('#download-link');
+  assert.equal(link.clicked, true);
+  assert.equal(link.download, 'daymark-recovery-backup.txt');
+  assert.equal(link.href, 'data:text/plain;charset=utf-8,' + encodeURIComponent(raw),
+    'fallback URI must preserve the exact Unicode and punctuation payload');
+  assert.equal(app.getPendingTimeouts().some((timer) => timer.delay === 1000), false,
+    'data URLs do not need object-URL revocation');
+});
+
+test('app.js parses before browser runtime boot', () => {
+  try {
+    new vm.Script(APP_SOURCE, { filename: 'app.js' });
+  } catch (error) {
+    assert.fail(`app.js syntax error: ${error.stack || error.message}`);
+  }
+});
+
+test('app.js integrity guard rejects placeholder or truncated application source', () => {
+  assert.ok(APP_SOURCE.length >= 50000,
+    `app.js must retain the complete task/focus application (got ${APP_SOURCE.length} bytes)`);
+  for (const marker of [
+    'function loadTasks(',
+    'function render(',
+    'function exportRecoveryBackup(',
+    'function loadFocusState('
+  ]) {
+    assert.ok(APP_SOURCE.includes(marker), `app.js is missing core behavior: ${marker}`);
+  }
+  assert.doesNotMatch(APP_SOURCE, /PLACEHOLDER_FULL_CONTENT|full content would be here|\$\(cat \/tmp\/app\.js\)/,
+    'app.js must never be replaced with a placeholder or shell substitution');
+});
+
+
+test('recovery export includes task and focus backup sources together without modifying either', async () => {
+  const taskPrimary = JSON.stringify([
+    validTask('valid-1', 'Keep valid task'),
+    validTask('invalid-1', 'x'.repeat(170))
+  ]);
+  const focusBackup = '{opaque focus recovery + bytes\\nनमस्ते';
+  const storedValues = new Map([
+    [STORAGE_KEY, taskPrimary],
+    ['daymark.focus.v1.backup', focusBackup]
+  ]);
+  const app = bootApp(storedValues);
+  await app.settle();
+  const taskBackup = storedValues.get(BACKUP_KEY);
+  const expected = JSON.stringify({
+    format: 'daymark-combined-recovery-v1',
+    taskBackup,
+    focusBackup
+  });
+
+  const action = app.elements.get('#toast-action');
+  assert.equal(action.hidden, false);
+  action.dispatch('click');
+  assert.equal(app.getLastBlob().parts[0], expected,
+    'the exported envelope must contain both exact recovery payload strings');
+  assert.equal(storedValues.get(BACKUP_KEY), taskBackup);
+  assert.equal(storedValues.get('daymark.focus.v1.backup'), focusBackup);
+
+  action.dispatch('click');
+  assert.equal(app.elements.get('#download-link').clicked, true);
+  assert.equal(app.elements.get('#download-link').download, 'daymark-recovery-backup.txt');
+  assert.equal(storedValues.get(BACKUP_KEY), taskBackup,
+    'export does not mutate the task recovery backup');
+  assert.equal(storedValues.get('daymark.focus.v1.backup'), focusBackup,
+    'export does not mutate the focus recovery backup');
+});
+
+test('Briefing reports when browser storage cannot persist the offline cache', async () => {
+  const storedValues = new Map();
+  const failWrites = new Set([FEED_KEY]);
+  const app = bootApp(storedValues, failWrites);
+  app.elements.get('#feed-url').value = 'https://example.com/feed.xml';
+
+  await app.elements.get('#feed-form').dispatch('submit');
+
+  assert.equal(storedValues.has(FEED_KEY), false, 'quota failure must not claim a saved cache');
+  assert.match(app.elements.get('#feed-status').textContent,
+    /browser storage could not save an offline copy/,
+    'the status must distinguish a successful fetch from a durable offline save');
+  assert.match(app.elements.get('#feed-list').innerHTML, /Offline story/,
+    'the fetched items remain available in the current page session');
+});
+
+test('Briefing confirms when its cache was persisted for offline reading', async () => {
+  const storedValues = new Map();
+  const app = bootApp(storedValues);
+  app.elements.get('#feed-url').value = 'https://example.com/feed.xml';
+
+  await app.elements.get('#feed-form').dispatch('submit');
+
+  assert.ok(storedValues.has(FEED_KEY), 'successful localStorage write stores the validated cache');
+  assert.match(app.elements.get('#feed-status').textContent,
+    /Saved for offline reading/,
+    'the status only promises offline availability after persistence succeeds');
+});
