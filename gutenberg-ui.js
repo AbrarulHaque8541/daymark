@@ -196,6 +196,18 @@
       return link;
     }
 
+    function addCover(book) {
+      if (!book || !book.coverUrl || typeof book.coverUrl !== 'string') return null;
+      const img = doc.createElement('img');
+      img.className = 'feed-list-item gutenberg-cover';
+      img.setAttribute('src', book.coverUrl);
+      img.setAttribute('alt', (book.title || 'Book') + ' cover');
+      img.setAttribute('loading', 'lazy');
+      img.setAttribute('decoding', 'async');
+      if (resultEl.appendChild) resultEl.appendChild(img);
+      return img;
+    }
+
     function render(result) {
       if (!resultEl || !result) return;
       clearResult();
@@ -212,6 +224,7 @@
         addLine(book.title + (book.author ? ' · ' + book.author + book.authorYears : '')
           + ' · ' + counter(book.downloadCount) + ' downloads'
           + (book.copyright ? ' · copyright restricted in some countries' : ''));
+        if (book.coverUrl) addCover(book);
         addBookLink(book);
       }
       if (result.count > result.shown) {

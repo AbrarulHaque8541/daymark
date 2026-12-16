@@ -3,7 +3,7 @@
    Completes residual Cycle B UI polish for the keyless Gutendex / Project Gutenberg card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result accent, empty-state,
-   focus-visible rings, and result entrance. */
+   focus-visible rings, result entrance, and cover thumbnails. */
 
 #gutenberg-form {
   display: flex;
@@ -102,6 +102,25 @@
   }
   #gutenberg-result .feed-list-item:hover {
     background: rgba(42, 143, 122, 0.12);
+  }
+}
+
+/* Cover thumbnails (pinned to gutenberg.org by the logic layer) */
+.gutenberg-cover {
+  max-width: 64px;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid rgba(22, 112, 95, 0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+  background: rgba(226, 240, 235, 0.4);
+}
+@media (prefers-color-scheme: dark) {
+  .gutenberg-cover {
+    border-color: rgba(42, 143, 122, 0.4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    background: rgba(26, 58, 50, 0.3);
   }
 }
 

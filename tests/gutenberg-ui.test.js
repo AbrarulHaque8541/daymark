@@ -15,9 +15,9 @@ if (typeof require === 'function') {
 }
 if (!logic) logic = globalThis.DaymarkGutenberg;
 
-// The default fixture renders: title/total line, two book lines, two book
-// links, the Project Gutenberg source link = 6 result children.
-const HAPPY_CHILDREN = 6;
+// The default fixture renders: title/total line, two book lines, one cover img,
+// two book links, the Project Gutenberg source link = 7 result children.
+const HAPPY_CHILDREN = 7;
 
 function makeDoc(bodyChildren) {
   const byId = Object.create(null);
@@ -241,6 +241,9 @@ test('onShow: renders the matching books and the honest status line', async () =
   const links = made.byId['gutenberg-result'].children
     .filter((c) => c.getAttribute && c.getAttribute('href'));
   assert.ok(links.some((l) => l.getAttribute('href') === 'https://www.gutenberg.org/ebooks/1661'));
+  const covers = made.byId['gutenberg-result'].children
+    .filter((c) => c.tagName === 'IMG' && c.getAttribute('src'));
+  assert.ok(covers.some((img) => img.getAttribute('src') === 'https://www.gutenberg.org/cache/epub/1661/pg1661.cover.medium.jpg'), 'pinned cover thumbnail is rendered');
   assert.ok(texts.some((t) => t.indexOf('Gutendex catalog') !== -1));
   assert.match(made.byId['gutenberg-status'].textContent, /nothing saved/);
 });
