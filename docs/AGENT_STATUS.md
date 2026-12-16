@@ -1,3 +1,4 @@
+- [Daymark engineering status — 20261217T021000Z (Cycle B: Gutenberg glass press + busy + success flash)](./CURRENT_STATUS_20261217T021000Z.md)
 - [Daymark engineering status — 20261216T164400Z (keyless free classics Project Gutenberg glance card, branch feat/gutenberg-card-vibe-20261216)](./CURRENT_STATUS_20261216T164400Z.md)
 - [Daymark engineering status — 20261216T044907Z (keyless World Bank development-indicator glance card, branch feat/worldbank-card-vibe-20261216)](./CURRENT_STATUS_20261216T044907Z.md)
 - [Daymark engineering status — 20261215T163000Z (keyless dev joke glance card, branch feat/chuck-card-vibe-20261215)](./CURRENT_STATUS_20261215T163000Z.md)
