@@ -111,6 +111,9 @@ tests/means-like-contract.test.js
 tests/chuck-logic.test.js
 tests/chuck-ui.test.js
 tests/chuck-contract.test.js
+tests/worldbank-logic.test.js
+tests/worldbank-ui.test.js
+tests/worldbank-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
