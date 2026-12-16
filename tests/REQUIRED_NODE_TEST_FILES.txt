@@ -114,6 +114,9 @@ tests/chuck-contract.test.js
 tests/worldbank-logic.test.js
 tests/worldbank-ui.test.js
 tests/worldbank-contract.test.js
+tests/gutenberg-logic.test.js
+tests/gutenberg-ui.test.js
+tests/gutenberg-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
