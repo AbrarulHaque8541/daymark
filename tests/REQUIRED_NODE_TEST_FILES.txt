@@ -117,6 +117,9 @@ tests/worldbank-contract.test.js
 tests/gutenberg-logic.test.js
 tests/gutenberg-ui.test.js
 tests/gutenberg-contract.test.js
+tests/cma-logic.test.js
+tests/cma-ui.test.js
+tests/cma-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
