@@ -126,6 +126,9 @@ tests/catpic-contract.test.js
 tests/music-logic.test.js
 tests/music-ui.test.js
 tests/music-contract.test.js
+tests/verse-logic.test.js
+tests/verse-ui.test.js
+tests/verse-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
