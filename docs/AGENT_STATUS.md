@@ -1,3 +1,4 @@
+- [Daymark engineering status - 20261218T014500Z (Cycle A: restore full index.html after polish truncation)](./CURRENT_STATUS_20261218T014500Z.md)
 - [Daymark engineering status - 20261218T050800Z (Cycle B: cat picture glass press + busy + success flash)](./CURRENT_STATUS_20261218T050800Z.md)
 - [Daymark engineering status - 20261217T162058Z (keyless cat picture glance card, branch feat/catpic-card-vibe-20261217)](./CURRENT_STATUS_20261217T162058Z.md)
 - [Daymark engineering status — 20261217T121500Z (keyless Cleveland Museum of Art CC0 artwork spotlight glance card, branch feat/cma-card-vibe-20261217)](./CURRENT_STATUS_20261217T121500Z.md)
