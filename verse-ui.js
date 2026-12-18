@@ -86,6 +86,13 @@
     clearButton.textContent = 'Clear';
     form.appendChild(clearButton);
 
+    const sampleButton = doc.createElement('button');
+    sampleButton.id = 'verse-sample';
+    sampleButton.className = 'button button-quiet';
+    sampleButton.setAttribute('type', 'button');
+    sampleButton.textContent = 'Try sample';
+    form.appendChild(sampleButton);
+
     aside.appendChild(form);
 
     const status = doc.createElement('p');
@@ -139,6 +146,7 @@
     const selectEl = element('verse-translation');
     const searchEl = element('verse-search');
     const clearEl = element('verse-clear');
+    const sampleEl = element('verse-sample');
     const formEl = element('verse-form');
     const statusEl = element('verse-status');
     const resultEl = element('verse-result');
@@ -152,6 +160,7 @@
         if (searchEl.classList && typeof searchEl.classList.toggle === 'function') searchEl.classList.toggle('is-busy', isBusy);
       }
       if (clearEl) clearEl.disabled = busy;
+      if (sampleEl) sampleEl.disabled = busy;
       if (inputEl) inputEl.disabled = busy;
       if (selectEl) selectEl.disabled = busy;
     }
@@ -248,6 +257,15 @@
       status('Cleared. Type a passage reference to look up another one.', false);
     }
 
+    function onSample() {
+      if (busy) return;
+      if (inputEl) {
+        inputEl.value = 'John 3:16';
+        if (typeof inputEl.focus === 'function') inputEl.focus();
+      }
+      status('Sample reference filled. Tap Look up passage.', false);
+    }
+
     function onSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       onSearch();
@@ -258,13 +276,20 @@
       onClear();
     }
 
+    function onSampleClick(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      onSample();
+    }
+
     if (formEl) formEl.addEventListener('submit', onSubmit);
     if (searchEl) searchEl.addEventListener('click', onSubmit);
     if (clearEl) clearEl.addEventListener('click', onClearClick);
+    if (sampleEl) sampleEl.addEventListener('click', onSampleClick);
 
     return {
       onSearch: onSearch,
       onClear: onClear,
+      onSample: onSample,
       detach() {
         setBusy(false);
       }

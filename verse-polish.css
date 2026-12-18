@@ -13,12 +13,12 @@
   margin-bottom: 0.75rem;
 }
 
-#verse-search:active, #verse-clear:active {
+#verse-search:active, #verse-clear:active, #verse-sample:active {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
-  #verse-search:active, #verse-clear:active {
+  #verse-search:active, #verse-clear:active, #verse-sample:active {
     transform: none;
   }
 }
@@ -121,6 +121,7 @@
 /* Focus-visible rings for keyboard users (accent #16705f) */
 #verse-search:focus-visible,
 #verse-clear:focus-visible,
+#verse-sample:focus-visible,
 #verse-reference:focus-visible,
 #verse-translation:focus-visible {
   outline: 2px solid var(--accent, #16705f);
@@ -129,6 +130,7 @@
 @media (prefers-color-scheme: dark) {
   #verse-search:focus-visible,
   #verse-clear:focus-visible,
+  #verse-sample:focus-visible,
   #verse-reference:focus-visible,
   #verse-translation:focus-visible {
     outline-color: var(--accent-bright, #2a8f7a);
