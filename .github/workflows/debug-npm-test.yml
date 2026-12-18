@@ -1,4 +1,4 @@
-name: Debug npm test capture (temporary)
+name: Debug npm test capture v2 (temporary)
 on:
   pull_request:
 permissions:
@@ -16,24 +16,25 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev || npm install --no-audit --no-fund --include=dev
-      - name: Run npm test capturing output
+      - name: Run npm test capturing failures only
         run: |
           set +e
-          npm test > tap-output.txt 2>&1
-          code=$?
-          echo "exit=$code" > exit-code.txt
+          npm test > full-tap.txt 2>&1
+          echo "exit=$?" > exit-code.txt
+          grep -n -A 8 "^not ok" full-tap.txt > failures.txt || true
+          wc -l full-tap.txt failures.txt > stats.txt || true
           exit 0
-      - name: Post failing output as PR comment
+      - name: Post failing tests as PR comment
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "Debug npm test capture (temporary workflow, will be deleted before merge)"
+            echo "Debug npm test failures v2 (temporary, deleted before merge)"
             echo
-            cat exit-code.txt
+            cat exit-code.txt stats.txt
             echo
             echo '```'
-            tail -c 55000 tap-output.txt
+            head -c 60000 failures.txt
             echo '```'
           } > comment.md
           gh pr comment "${{ github.event.pull_request.number }}" --body-file comment.md
