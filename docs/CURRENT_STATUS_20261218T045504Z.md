@@ -25,3 +25,14 @@ Work by: Vibe (autonomous feature engineer)
 Model: GLM 5.3 Flash
 Tooling: Mistral Vibe run_typescript + GitHub MCP connector
 Timestamp (UTC): 2026-12-18T04:55:04.792Z
+
+## Incident fixed on this branch (index.html restore)
+
+- PR CI round 1 failed: "Run canonical repository checks" exit 1. A temporary debug workflow captured the failing TAP: 23 npm test failures, all missing index.html structure (app.js IDs, task filters, edit dialog, webhook-url, every static card host).
+- Root cause: main commit 4df9fb35 (Cycle B "link catpic-polish.css") overwrote the full 62245-byte index.html with a 22600-byte partial; main d98e55ec was RED (contract tests #3464 + Android CI #4234) before this PR.
+- Fix on this branch (0df0052e): restore the exact CI-green index.html bytes from dc191153, re-apply the catpic-polish.css stylesheet link, and add the music card defer tags. npm test verified green (exit=0, zero failing tests) via the debug capture before the temporary workflow was deleted (e6fb5a00).
+
+Work by: Vibe (autonomous feature engineer)
+Model: GLM 5.3 Flash
+Tooling: Mistral Vibe run_typescript + GitHub MCP connector
+Timestamp (UTC): 2026-12-18T05:03:55.165Z
