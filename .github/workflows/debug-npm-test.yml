@@ -29,20 +29,19 @@ jobs:
           npm test > full-tap.txt 2>&1
           echo "exit=$?" > test-exit.txt
           grep -n -A8 "^not ok" full-tap.txt > failures.txt || true
-          tail -c 50000 failures.txt > failures-tail.txt
-          tail -c 2000 full-tap.txt > tap-tail.txt
       - name: Post failure summary
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c37990c6f # v7
-        with:
-          script: |
-            const fs = require("fs");
-            const exit = fs.readFileSync("test-exit.txt", "utf8").trim();
-            const failures = fs.readFileSync("failures-tail.txt", "utf8").slice(0, 40000);
-            const tail = fs.readFileSync("tap-tail.txt", "utf8");
-            const body = ["## debug-npm-test capture", "", "```", exit, "```", "", "```", failures || "(no not-ok lines)", "```", "", "```", tail, "```"].join("\n");
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-              body: body
-            });
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "## debug-npm-test capture"
+            echo
+            echo "```"
+            cat test-exit.txt
+            echo "```"
+            echo
+            echo "```"
+            tail -c 40000 failures.txt
+            echo "```"
+          } > comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md
