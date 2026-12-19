@@ -1,0 +1,48 @@
+name: debug-npm-test
+
+on:
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: debug-npm-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+      - name: Install deps
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
+      - name: Run npm test and capture
+        run: |
+          set +e
+          npm test > full-tap.txt 2>&1
+          echo "exit=$?" > test-exit.txt
+          grep -n -A8 "^not ok" full-tap.txt > failures.txt || true
+          tail -c 50000 failures.txt > failures-tail.txt
+          tail -c 2000 full-tap.txt > tap-tail.txt
+      - name: Post failure summary
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c37990c6f # v7
+        with:
+          script: |
+            const fs = require("fs");
+            const exit = fs.readFileSync("test-exit.txt", "utf8").trim();
+            const failures = fs.readFileSync("failures-tail.txt", "utf8").slice(0, 40000);
+            const tail = fs.readFileSync("tap-tail.txt", "utf8");
+            const body = ["## debug-npm-test capture", "", "```", exit, "```", "", "```", failures || "(no not-ok lines)", "```", "", "```", tail, "```"].join("\n");
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: body
+            });
