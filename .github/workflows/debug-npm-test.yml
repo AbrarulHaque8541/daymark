@@ -23,25 +23,35 @@ jobs:
           node-version: "22"
       - name: Install deps
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run npm test and capture
+      - name: Run npm test and capture everything
+        if: always()
         run: |
           set +e
           npm test > full-tap.txt 2>&1
-          echo "exit=$?" > test-exit.txt
+          echo "exit=$?" > test-exit.txt || true
           grep -n -A8 "^not ok" full-tap.txt > failures.txt || true
-      - name: Post failure summary
+          ls -la > listing.txt || true
+      - name: Post full summary
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
-            echo "## debug-npm-test capture"
+            echo "## debug-npm-test capture v2"
             echo
+            echo "### exit"
             echo "```"
-            cat test-exit.txt
+            cat test-exit.txt 2>/dev/null || echo "(missing)"
             echo "```"
             echo
+            echo "### failures"
             echo "```"
-            tail -c 40000 failures.txt
+            cat failures.txt 2>/dev/null || echo "(missing)"
+            echo "```"
+            echo
+            echo "### tap tail"
+            echo "```"
+            tail -c 6000 full-tap.txt 2>/dev/null || echo "(missing)"
             echo "```"
           } > comment.md
           gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md
