@@ -45,6 +45,7 @@
     refreshButton.id = 'magic-refresh';
     refreshButton.className = 'button button-primary';
     refreshButton.setAttribute('type', 'submit');
+    refreshButton.setAttribute('title', 'Draw a random Magic: The Gathering card from Scryfall');
     refreshButton.textContent = 'Draw a card';
     form.appendChild(refreshButton);
 
@@ -52,6 +53,7 @@
     clearButton.id = 'magic-clear';
     clearButton.className = 'button button-quiet';
     clearButton.setAttribute('type', 'button');
+    clearButton.setAttribute('title', 'Clear the current card from the view');
     clearButton.textContent = 'Clear';
     form.appendChild(clearButton);
 
