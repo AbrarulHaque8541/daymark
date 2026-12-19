@@ -24,38 +24,14 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - name: Capture everything and post
+      - name: Run npm test
+        run: |
+          set +e
+          npm test > full-tap.txt 2>&1
+          echo "NPMTEST_EXIT=$?" >> summary.txt
+      - name: Extract failures and post
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set +e
-          npm ci --ignore-scripts --no-audit --no-fund --include=dev > npmci.txt 2>&1
-          NPMCI_EXIT=$?
-          sh android-app/tools/check-v1-source.sh > v1.txt 2>&1
-          V1_EXIT=$?
-          npm test > full-tap.txt 2>&1
-          NPMTEST_EXIT=$?
-          {
-            echo "## debug capture v4"
-            echo
-            echo "npmci exit: $NPMCI_EXIT / v1 exit: $V1_EXIT / npmtest exit: $NPMTEST_EXIT"
-            echo
-            echo "file sizes:"
-            wc -c npmci.txt v1.txt full-tap.txt
-            echo
-            echo "### v1 tail"
-            echo "```"
-            tail -c 5000 v1.txt
-            echo "```"
-            echo
-            echo "### npm test not-ok lines"
-            echo "```"
-            grep -n -A8 "^not ok" full-tap.txt | tail -c 4000
-            echo "```"
-            echo
-            echo "### npm test tail"
-            echo "```"
-            tail -c 2000 full-tap.txt
-            echo "```"
-          } > comment.md 2>&1
+          python3 extract.py
           gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md
