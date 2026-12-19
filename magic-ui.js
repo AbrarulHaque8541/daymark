@@ -213,8 +213,11 @@
       if (metaParts.length > 0) addLine(metaParts.join(' · '), 'feed-list-meta');
       if (card.pageUri) {
         const link = doc.createElement('a');
-        link.className = 'feed-list-item';
+        link.className = 'feed-list-item magic-card-link';
         link.setAttribute('href', card.pageUri);
+        link.setAttribute('title', 'Open full card details on Scryfall (opens in a new tab, no account needed)');
+        link.setAttribute('rel', 'noopener noreferrer');
+        link.setAttribute('target', '_blank');
         link.textContent = 'View this card on scryfall.com (no account, no API key)';
         if (resultEl.appendChild) resultEl.appendChild(link);
       }
