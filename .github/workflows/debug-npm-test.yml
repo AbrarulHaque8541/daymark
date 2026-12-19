@@ -24,46 +24,38 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - name: Install deps
-        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run check-v1-source and capture
-        if: always()
-        run: |
-          set +e
-          sh android-app/tools/check-v1-source.sh > v1.txt 2>&1
-          echo "exit=$?" > v1-exit.txt
-      - name: Run npm test and capture
-        if: always()
-        run: |
-          set +e
-          npm test > full-tap.txt 2>&1
-          echo "exit=$?" > test-exit.txt
-      - name: Post full summary
-        if: always()
+      - name: Capture everything and post
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set +e
+          npm ci --ignore-scripts --no-audit --no-fund --include=dev > npmci.txt 2>&1
+          NPMCI_EXIT=$?
+          sh android-app/tools/check-v1-source.sh > v1.txt 2>&1
+          V1_EXIT=$?
+          npm test > full-tap.txt 2>&1
+          NPMTEST_EXIT=$?
           {
-            echo "## debug capture v3"
+            echo "## debug capture v4"
             echo
-            echo "### check-v1-source exit"
-            echo "```"
-            cat v1-exit.txt 2>/dev/null || echo "(missing)"
-            echo "```"
+            echo "npmci exit: $NPMCI_EXIT / v1 exit: $V1_EXIT / npmtest exit: $NPMTEST_EXIT"
             echo
-            echo "### check-v1-source tail"
-            echo "```"
-            tail -c 5000 v1.txt 2>/dev/null || echo "(missing)"
-            echo "```"
+            echo "file sizes:"
+            wc -c npmci.txt v1.txt full-tap.txt
             echo
-            echo "### npm test exit"
+            echo "### v1 tail"
             echo "```"
-            cat test-exit.txt 2>/dev/null || echo "(missing)"
+            tail -c 5000 v1.txt
             echo "```"
             echo
-            echo "### npm test failures"
+            echo "### npm test not-ok lines"
             echo "```"
-            grep -n -A8 "^not ok" full-tap.txt 2>/dev/null | tail -c 5000 || echo "(none)"
+            grep -n -A8 "^not ok" full-tap.txt | tail -c 4000
             echo "```"
-          } > comment.md
+            echo
+            echo "### npm test tail"
+            echo "```"
+            tail -c 2000 full-tap.txt
+            echo "```"
+          } > comment.md 2>&1
           gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md
