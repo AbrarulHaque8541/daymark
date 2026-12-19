@@ -129,6 +129,9 @@ tests/music-contract.test.js
 tests/verse-logic.test.js
 tests/verse-ui.test.js
 tests/verse-contract.test.js
+tests/nhl-logic.test.js
+tests/nhl-ui.test.js
+tests/nhl-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
