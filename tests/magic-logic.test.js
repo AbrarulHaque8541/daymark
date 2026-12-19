@@ -169,8 +169,11 @@ test('long oracle text is honestly truncated for display', () => {
   assert.ok(card.oracleDisplay.length <= magic.maxShownOracleChars + 3);
 });
 
-test('oversized oracle text is refused entirely', () => {
-  assert.throws(() => magic.parsesCard(cardFor({ oracle_text: 'x'.repeat(1201) })), /malformed/);
+test('oversized oracle text degrades to null instead of dropping the card', () => {
+  const card = magic.parsesCard(cardFor({ oracle_text: 'x'.repeat(1201) }));
+  assert.equal(card.name, 'Elder Brain');
+  assert.equal(card.oracleText, null);
+  assert.equal(card.oracleDisplay, null);
 });
 
 test('a valid but different release date parses cleanly', () => {
