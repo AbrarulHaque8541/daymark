@@ -15,43 +15,55 @@ concurrency:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
       - name: Install deps
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run npm test and capture everything
+      - name: Run check-v1-source and capture
+        if: always()
+        run: |
+          set +e
+          sh android-app/tools/check-v1-source.sh > v1.txt 2>&1
+          echo "exit=$?" > v1-exit.txt
+      - name: Run npm test and capture
         if: always()
         run: |
           set +e
           npm test > full-tap.txt 2>&1
-          echo "exit=$?" > test-exit.txt || true
-          grep -n -A8 "^not ok" full-tap.txt > failures.txt || true
-          ls -la > listing.txt || true
+          echo "exit=$?" > test-exit.txt
       - name: Post full summary
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
-            echo "## debug-npm-test capture v2"
+            echo "## debug capture v3"
             echo
-            echo "### exit"
+            echo "### check-v1-source exit"
+            echo "```"
+            cat v1-exit.txt 2>/dev/null || echo "(missing)"
+            echo "```"
+            echo
+            echo "### check-v1-source tail"
+            echo "```"
+            tail -c 5000 v1.txt 2>/dev/null || echo "(missing)"
+            echo "```"
+            echo
+            echo "### npm test exit"
             echo "```"
             cat test-exit.txt 2>/dev/null || echo "(missing)"
             echo "```"
             echo
-            echo "### failures"
+            echo "### npm test failures"
             echo "```"
-            cat failures.txt 2>/dev/null || echo "(missing)"
-            echo "```"
-            echo
-            echo "### tap tail"
-            echo "```"
-            tail -c 6000 full-tap.txt 2>/dev/null || echo "(missing)"
+            grep -n -A8 "^not ok" full-tap.txt 2>/dev/null | tail -c 5000 || echo "(none)"
             echo "```"
           } > comment.md
           gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file comment.md
