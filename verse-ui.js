@@ -90,6 +90,8 @@
     sampleButton.id = 'verse-sample';
     sampleButton.className = 'button button-quiet';
     sampleButton.setAttribute('type', 'button');
+    sampleButton.setAttribute('title', 'Fill John 3:16 as a sample reference');
+    sampleButton.setAttribute('aria-description', 'Fills the reference field with John 3:16 and focuses it');
     sampleButton.textContent = 'Try sample';
     form.appendChild(sampleButton);
 
@@ -262,8 +264,9 @@
       if (inputEl) {
         inputEl.value = 'John 3:16';
         if (typeof inputEl.focus === 'function') inputEl.focus();
+        if (typeof inputEl.select === 'function') inputEl.select();
       }
-      status('Sample reference filled. Tap Look up passage.', false);
+      status('Sample reference filled and selected. Tap Look up passage or edit it.', false);
     }
 
     function onSubmit(event) {
