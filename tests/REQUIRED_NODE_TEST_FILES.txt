@@ -1,4 +1,4 @@
-apps/desktop/test/download-handler.test.js
+successfully downloaded text file (SHA: 27f7ea87e700cbe9da237adb4d5302014cfe1aa3)apps/desktop/test/download-handler.test.js
 apps/desktop/test/download-policy.test.js
 apps/desktop/test/download-publish.test.js
 apps/desktop/test/electron-runtime.test.js
@@ -138,6 +138,9 @@ tests/magic-contract.test.js
 tests/westeros-logic.test.js
 tests/westeros-ui.test.js
 tests/westeros-contract.test.js
+tests/fruit-logic.test.js
+tests/fruit-ui.test.js
+tests/fruit-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
