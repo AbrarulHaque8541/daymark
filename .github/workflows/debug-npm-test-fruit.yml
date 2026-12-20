@@ -1,0 +1,36 @@
+name: Debug npm test capture (temporary, will be deleted)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 22
+      - name: Run npm test and capture failures
+        run: |
+          set +e
+          npm test > full-tap.txt 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT" || true
+          grep -n -A8 '^not ok' full-tap.txt > failures.txt || echo 'no failing lines found' > failures.txt
+          tail -c 50000 failures.txt > failures-trim.txt
+      - name: Post failures as PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'Debug npm test failures (temporary debug workflow, will be deleted):'
+            echo
+            echo '```'
+            cat failures-trim.txt
+            echo '```'
+          } > comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file comment.md
