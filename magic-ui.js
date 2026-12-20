@@ -64,6 +64,7 @@
     status.className = 'feed-status';
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
+    status.setAttribute('tabindex', '-1');
     status.textContent = 'Tap Draw a card to see a random Magic card. Nothing is saved on this device.';
     aside.appendChild(status);
 
@@ -117,6 +118,8 @@
         if (refreshEl.classList && typeof refreshEl.classList.toggle === 'function') refreshEl.classList.toggle('is-busy', isBusy);
       }
       if (clearEl) clearEl.disabled = busy;
+      if (formEl && formEl.setAttribute) formEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+      if (statusEl && statusEl.setAttribute) statusEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
     }
 
     function status(message, isSuccess) {
@@ -152,6 +155,7 @@
         render(result);
         status('Drawn · ' + now().slice(0, 16).replace('T', ' ')
           + ' UTC · nothing saved on this device', true);
+        if (statusEl && typeof statusEl.focus === 'function') statusEl.focus();
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
         const friendly = typeof api.classifiesError === 'function'
@@ -177,6 +181,7 @@
       const image = doc.createElement('img');
       image.setAttribute('src', uri);
       image.setAttribute('alt', alt);
+      image.setAttribute('title', alt);
       image.setAttribute('loading', 'lazy');
       image.setAttribute('referrerpolicy', 'no-referrer');
       if (resultEl.appendChild) resultEl.appendChild(image);
@@ -215,6 +220,8 @@
         const link = doc.createElement('a');
         link.className = 'feed-list-item';
         link.setAttribute('href', card.pageUri);
+        link.setAttribute('rel', 'noopener noreferrer');
+        link.setAttribute('title', 'Open this card on scryfall.com (opens in new context)');
         link.textContent = 'View this card on scryfall.com (no account, no API key)';
         if (resultEl.appendChild) resultEl.appendChild(link);
       }
