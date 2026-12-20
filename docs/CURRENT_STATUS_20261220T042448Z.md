@@ -21,3 +21,5 @@
 - `npm test`, `sh android-app/tools/check-v1-source.sh`, `sh android-app/tools/run-core-tests.sh`, Gradle: NOT RUN locally (no toolchain in this environment; covered by CI).
 - Browser rendering / Android device: NOT TESTED (no device in this environment).
 - MainActivity untouched; no new manifest permissions, no new `<service>` components, no storage.
+
+- CI retrigger note: docs-only commit to re-run the Android PR device-test validation workflow after a Gradle infra flake (exit 1 in its Clean Android build step) while Android CI #4272 and the QA APK run were green on the identical tree.
