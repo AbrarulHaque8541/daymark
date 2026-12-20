@@ -21,3 +21,5 @@
 - `npm test`, `sh android-app/tools/check-v1-source.sh`, `sh android-app/tools/run-core-tests.sh`, Gradle: NOT RUN locally (no toolchain in this environment; covered by CI).
 - Browser rendering / Android device: NOT TESTED (no device in this environment).
 - MainActivity untouched; no new manifest permissions, no new `<service>` components, no storage.
+
+- CI story (honest): round 1 on head e2036386 FAILED - the pushed index.html and tests/REQUIRED_NODE_TEST_FILES.txt carried a stale "successfully downloaded text file (SHA: ...)" connector header glued to their first lines, so the nightly-placeholder-guard registration inventory diverged (npm test exit 1) and the debug-variants Android build failed on the same broken tree. Diagnosed with a temporary debug npm-test capture workflow (two versions; v2 posted the exact actual/expected diff as a PR comment). Fix commit 341edda strips both headers (index.html doctype and REQUIRED list first line restored); the debug workflow was deleted in 7bbf5b7 before merge. Local harness re-run after the fix: 37/37 PASS.
