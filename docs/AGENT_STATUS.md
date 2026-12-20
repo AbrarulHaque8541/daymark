@@ -1,3 +1,8 @@
+- 2026-12-20 08:15Z Cycle A: added Copy name button to keyless Magic card spotlight. Post-draw clipboard copy with honest fallback, glass press, success flash, a11y title. Accent #16705f. Physical device: NOT TESTED.
+
+Work by: Grok 4.7 (Cycle A)
+Model: Grok 4.7
+
 - 2026-12-20 06:10Z Cycle B: completed Cycle A Magic card glass polish (linked missing magic-polish.css) + added a11y improvements (aria-busy, status focus after draw, image/link titles and rel=noopener). Accent #16705f. Physical device: NOT TESTED.
 
 Work by: Grok 4.7 (Cycle B)
@@ -41,7 +46,7 @@ Model: Grok 4.7
 - [Daymark engineering status — 20261217T121500Z (keyless Cleveland Museum of Art CC0 artwork spotlight glance card, branch feat/cma-card-vibe-20261217)](./CURRENT_STATUS_20261217T121500Z.md)
 - [Daymark engineering status — 20261217T021000Z (Cycle B: Gutenberg glass press + busy + success flash)](./CURRENT_STATUS_20261217T021000Z.md)
 - [Daymark engineering status — 20261216T164400Z (keyless free classics Project Gutenberg glance card, branch feat/gutenberg-card-vibe-20261216)](./CURRENT_STATUS_20261216T164400Z.md)
-- [Daymark engineering status — 20261216T044907Z (keyless World Bank development-indicator glance card, branch feat/worldbank-card-vibe-20261216)](./CURRENT_STATUS_20261216T044907Z.md)
+- [Daymark engineering status — 20261216T044907Z (keyless World Bank development-indicator glance card, branch feat/worldbank-card-vibe-20261216)](./CURRENT_STATUS_20261216T044907.md)
 - [Daymark engineering status — 20261215T163000Z (keyless dev joke glance card, branch feat/chuck-card-vibe-20261215)](./CURRENT_STATUS_20261215T163000Z.md)
 - [Daymark engineering status — 20261215T050200Z (keyless means-like word explorer glance card, branch feat/meanslike-card-vibe-20261215)](./CURRENT_STATUS_20261215T050200Z.md)
 - [Daymark engineering status — 20261214T234000Z (Cycle B: next-race glance card glass polish)](./CURRENT_STATUS_20261214T234000Z.md)
@@ -114,4 +119,3 @@ Model: Grok 4.7
 - [Daymark engineering status — 20261203T170200Z (keyless show tracker glance card, branch feat/show-tracker-card-vibe-20261203)](./CURRENT_STATUS_20261203T170200Z.md)
 - [Daymark engineering status — 20261203T134812Z (CI health guard retrigger on main ba38a18)](./CURRENT_STATUS_20261203T134812Z.md)
 - [Daymark engineering status — 20261202T161500Z (keyless Pokedex species spotlight glance card, branch feat/pokedex-card-vibe-20261202)](./CURRENT_STATUS_20261202T161500Z.md)
-- [Daymark engineering status — 20261202T041500Z (keyless meal idea glance card, branch feat/meal-card-vibe-20261202)](./CURRENT_STATUS_20261202T041500Z.md)

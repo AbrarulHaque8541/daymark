@@ -15,9 +15,9 @@ if (typeof require === 'function') {
 }
 if (!logic) logic = globalThis.DaymarkMagic;
 
-// The default fixture renders: title + mana/type line + card image +
-// oracle line + set meta + source link = 6 result children.
-const HAPPY_CHILDREN = 6;
+// The default fixture renders: title + copy button + mana/type line + card image +
+// oracle line + set meta + source link = 7 result children.
+const HAPPY_CHILDREN = 7;
 
 function makeDoc(bodyChildren) {
   const byId = Object.create(null);
@@ -218,6 +218,10 @@ test('onRefresh: renders a drawn card honestly with image and source link', asyn
   const link = made.byId['magic-result'].children.filter((c) => c.tagName === 'A')[0];
   assert.ok(link, 'the scryfall page link is rendered');
   assert.equal(link.getAttribute('href'), 'https://scryfall.com/card/clb/125/elder-brain?utm_source=api');
+  const copyBtn = made.byId['magic-copy-name'];
+  assert.ok(copyBtn, 'the copy name button is rendered');
+  assert.equal(copyBtn.textContent, 'Copy name');
+  assert.equal(copyBtn.getAttribute('title'), 'Copy the card name to the clipboard');
   assert.match(made.byId['magic-status'].textContent, /nothing saved/);
 });
 

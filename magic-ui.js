@@ -187,6 +187,31 @@
       if (resultEl.appendChild) resultEl.appendChild(image);
     }
 
+    function addCopyNameButton(name) {
+      if (!name || typeof doc.createElement !== 'function') return;
+      const btn = doc.createElement('button');
+      btn.id = 'magic-copy-name';
+      btn.className = 'button button-quiet';
+      btn.setAttribute('type', 'button');
+      btn.setAttribute('title', 'Copy the card name to the clipboard');
+      btn.textContent = 'Copy name';
+      btn.addEventListener('click', function (event) {
+        if (event && typeof event.preventDefault === 'function') event.preventDefault();
+        if (busy) return;
+        const nav = win && win.navigator;
+        if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+          nav.clipboard.writeText(name).then(function () {
+            status('Copied name: ' + name, true);
+          }).catch(function () {
+            status('Could not copy the name in this browser.');
+          });
+        } else {
+          status('Clipboard is unavailable in this browser.');
+        }
+      });
+      if (resultEl.appendChild) resultEl.appendChild(btn);
+    }
+
     function render(card) {
       if (!resultEl || !card) return;
       clearResult();
@@ -194,6 +219,7 @@
         resultEl.classList.remove('is-empty');
       }
       addLine(card.name, 'feed-list-title');
+      addCopyNameButton(card.name);
       if (card.manaCost !== null || card.typeLine !== null) {
         addLine((card.manaCost === null ? '' : card.manaCost + ' · ')
           + (card.typeLine === null ? 'type not reported' : card.typeLine), 'feed-list-item');
