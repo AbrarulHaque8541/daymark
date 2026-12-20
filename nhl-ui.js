@@ -46,6 +46,7 @@
     refreshButton.id = 'nhl-refresh';
     refreshButton.className = 'button button-primary';
     refreshButton.setAttribute('type', 'submit');
+    refreshButton.setAttribute('title', 'Refresh today\'s NHL scoreboard from the public stats API');
     refreshButton.textContent = 'Refresh scoreboard';
     form.appendChild(refreshButton);
 
@@ -53,6 +54,7 @@
     clearButton.id = 'nhl-clear';
     clearButton.className = 'button button-quiet';
     clearButton.setAttribute('type', 'button');
+    clearButton.setAttribute('title', 'Clear the current scoreboard from the view');
     clearButton.textContent = 'Clear';
     form.appendChild(clearButton);
 
