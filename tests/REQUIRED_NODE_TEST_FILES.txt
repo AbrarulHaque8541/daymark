@@ -135,6 +135,9 @@ tests/nhl-contract.test.js
 tests/magic-logic.test.js
 tests/magic-ui.test.js
 tests/magic-contract.test.js
+tests/westeros-logic.test.js
+tests/westeros-ui.test.js
+tests/westeros-contract.test.js
 tests/rnm-logic.test.js
 tests/rnm-ui.test.js
 tests/rnm-contract.test.js
