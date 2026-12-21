@@ -238,6 +238,7 @@
       if (busy) return;
       clearResult();
       status('Cleared. Tap Draw a fruit to draw again.', false);
+      if (statusEl && typeof statusEl.focus === 'function') statusEl.focus();
     }
 
     function onSubmit(event) {
