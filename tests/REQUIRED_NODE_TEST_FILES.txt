@@ -274,3 +274,6 @@ tests/index-script-integrity.test.js
 tests/epic-logic.test.js
 tests/epic-ui.test.js
 tests/epic-contract.test.js
+tests/meme-logic.test.js
+tests/meme-ui.test.js
+tests/meme-contract.test.js
