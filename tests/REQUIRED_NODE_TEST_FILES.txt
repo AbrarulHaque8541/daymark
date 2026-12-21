@@ -271,4 +271,6 @@ tests/xkcd-ui.test.js
 tests/zones-logic.test.js
 tests/zones-ui.test.js
 tests/index-script-integrity.test.js
-
+tests/epic-logic.test.js
+tests/epic-ui.test.js
+tests/epic-contract.test.js
