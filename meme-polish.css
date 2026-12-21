@@ -1,0 +1,61 @@
+/* Meme spotlight card polish: glass surfaces, tactile press,
+   accent #16705f, reduced-motion and dark-mode safe. */
+
+#meme-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(22, 112, 95, 0.08), rgba(255, 255, 255, 0.35));
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 12px 34px rgba(14, 34, 30, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+#meme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 12% 0%, rgba(22, 112, 95, 0.12), transparent 55%);
+  pointer-events: none;
+}
+
+#meme-heading { position: relative; }
+#meme-description { position: relative; }
+
+#meme-refresh:active:not(:disabled) { transform: scale(0.97); }
+#meme-clear:active:not(:disabled) { transform: scale(0.97); }
+#meme-refresh:focus-visible,
+#meme-clear:focus-visible {
+  outline: 2px solid #16705f;
+  outline-offset: 2px;
+}
+
+#meme-result.is-empty:empty { display: none; }
+
+#meme-result img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(22, 112, 95, 0.25);
+  box-shadow: 0 10px 26px rgba(14, 34, 30, 0.16);
+  margin-top: 10px;
+}
+
+#meme-result .feed-list-title { color: #16705f; }
+
+#meme-status.is-success { color: #16705f; }
+
+@media (prefers-reduced-motion: reduce) {
+  #meme-refresh, #meme-clear { transition: none; }
+  #meme-result img { transition: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  #meme-card {
+    background: linear-gradient(160deg, rgba(22, 112, 95, 0.18), rgba(255, 255, 255, 0.06));
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  #meme-result .feed-list-title { color: #6cc5ae; }
+  #meme-status.is-success { color: #6cc5ae; }
+}
