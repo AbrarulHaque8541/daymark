@@ -1,4 +1,4 @@
-name: Debug npm test capture v2 (temporary, deleted before merge)
+name: Debug npm test capture v3 (temporary, deleted before merge)
 
 on:
   push:
@@ -6,19 +6,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: debug-npm-test-uni-card-v2
+  group: debug-npm-test-uni-card-v3
   cancel-in-progress: true
 
 jobs:
   capture:
-    name: Capture failing node tests v2
+    name: Capture failing node tests v3
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -27,39 +27,30 @@ jobs:
         with:
           node-version: "22"
       - name: Install deps
-        id: deps
-        run: |
-          if npm ci --ignore-scripts --no-audit --no-fund --include=dev; then
-            echo "::error::STAGE deps=ok"
-          else
-            echo "::error::STAGE deps=FAILED"
-            exit 1
-          fi
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
       - name: Run npm test capturing TAP
         run: |
-          npm test > /tmp/full-tap.txt 2>&1
-          echo "::error::STAGE npmtest=ok"
-      - name: Annotate failures
-        if: failure()
+          npm test > /tmp/full-tap.txt 2>&1 || true
+          {
+            echo "exit-marker: see below"
+            tail -c 400 /tmp/full-tap.txt
+          } > /tmp/tail.txt || true
+      - name: Publish failing sections to the branch
         run: |
-          echo "::error::STAGE reached annotate"
-          if [ -f /tmp/full-tap.txt ]; then
-            cp /tmp/full-tap.txt /tmp/keep.txt
-            wc -l /tmp/full-tap.txt > /tmp/wc.txt
-            echo "::error::TAPLINES $(cat /tmp/wc.txt)"
-            grep '^not ok' /tmp/full-tap.txt | head -25 > /tmp/fails.txt || true
-            echo "::error::FAILCOUNT $(wc -l < /tmp/fails.txt)"
-            while IFS= read -r line; do
-              echo "::error::FAILED $line"
-            done < /tmp/fails.txt
-            grep -E '^# (tests|pass|fail|cancelled)' /tmp/full-tap.txt | head -8 > /tmp/sums.txt || true
-            while IFS= read -r line; do
-              echo "::error::SUMMARY $line"
-            done < /tmp/sums.txt
-            grep -B2 -A8 '^not ok' /tmp/full-tap.txt | head -80 > /tmp/ctx.txt || true
-            while IFS= read -r line; do
-              echo "::error::CTX $line"
-            done < /tmp/ctx.txt
-          else
-            echo "::error::NO TAP FILE (npm test failed before writing output)"
-          fi
+          git config user.name "debug-capture-bot"
+          git config user.email "debug-capture-bot@users.noreply.github.com"
+          {
+            echo "debug npm-test capture"
+            echo "======================"
+            echo "--- TAP summary lines ---"
+            grep -E '^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)' /tmp/full-tap.txt || true
+            echo "--- failing tests (not ok blocks) ---"
+            awk '/^not ok/{show=22} show{print; show--}' /tmp/full-tap.txt | head -400 || true
+            echo "--- node error/crash lines (if any) ---"
+            grep -nE 'Error \[|Cannot find|SyntaxError|ReferenceError|assert' /tmp/full-tap.txt | head -60 || true
+            echo "--- tail of output ---"
+            tail -n 30 /tmp/full-tap.txt || true
+          } > debug-test-results.txt
+          git add debug-test-results.txt
+          git commit -m "chore(ci): debug npm-test capture results [skip ci]"
+          git push origin HEAD:feat/uni-card-vibe-20261222
