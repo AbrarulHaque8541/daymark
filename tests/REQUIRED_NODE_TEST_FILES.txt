@@ -277,3 +277,6 @@ tests/epic-contract.test.js
 tests/meme-logic.test.js
 tests/meme-ui.test.js
 tests/meme-contract.test.js
+tests/dnd-logic.test.js
+tests/dnd-ui.test.js
+tests/dnd-contract.test.js
