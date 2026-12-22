@@ -1,4 +1,4 @@
-name: Debug npm test capture (temporary, deleted before merge)
+name: Debug npm test capture v2 (temporary, deleted before merge)
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: debug-npm-test-uni-card
+  group: debug-npm-test-uni-card-v2
   cancel-in-progress: true
 
 jobs:
   capture:
-    name: Capture failing node tests
+    name: Capture failing node tests v2
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -26,23 +26,40 @@ jobs:
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "22"
-      - name: Install pinned root Node test dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run npm test and surface failing tests as annotations
-        shell: bash
+      - name: Install deps
+        id: deps
         run: |
-          set -uo pipefail
-          npm test > /tmp/full-tap.txt 2>&1 || true
-          echo "---- failure lines ----"
-          grep -n '^not ok' /tmp/full-tap.txt | head -30
-          grep -n '^not ok' /tmp/full-tap.txt | head -30 | while IFS= read -r line; do
-            echo "::error::FAIL $line"
-          done
-          grep -nE '^# (tests|suites|pass|fail|cancelled|skipped)' /tmp/full-tap.txt | head -12 | while IFS= read -r line; do
-            echo "::error::SUMMARY $line"
-          done
-          if grep -q '^not ok' /tmp/full-tap.txt; then
-            echo "::error::npm test had failures (see FAIL/SUMMARY annotations)"
+          if npm ci --ignore-scripts --no-audit --no-fund --include=dev; then
+            echo "::error::STAGE deps=ok"
+          else
+            echo "::error::STAGE deps=FAILED"
             exit 1
           fi
-          echo "npm test passed"
+      - name: Run npm test capturing TAP
+        run: |
+          npm test > /tmp/full-tap.txt 2>&1
+          echo "::error::STAGE npmtest=ok"
+      - name: Annotate failures
+        if: failure()
+        run: |
+          echo "::error::STAGE reached annotate"
+          if [ -f /tmp/full-tap.txt ]; then
+            cp /tmp/full-tap.txt /tmp/keep.txt
+            wc -l /tmp/full-tap.txt > /tmp/wc.txt
+            echo "::error::TAPLINES $(cat /tmp/wc.txt)"
+            grep '^not ok' /tmp/full-tap.txt | head -25 > /tmp/fails.txt || true
+            echo "::error::FAILCOUNT $(wc -l < /tmp/fails.txt)"
+            while IFS= read -r line; do
+              echo "::error::FAILED $line"
+            done < /tmp/fails.txt
+            grep -E '^# (tests|pass|fail|cancelled)' /tmp/full-tap.txt | head -8 > /tmp/sums.txt || true
+            while IFS= read -r line; do
+              echo "::error::SUMMARY $line"
+            done < /tmp/sums.txt
+            grep -B2 -A8 '^not ok' /tmp/full-tap.txt | head -80 > /tmp/ctx.txt || true
+            while IFS= read -r line; do
+              echo "::error::CTX $line"
+            done < /tmp/ctx.txt
+          else
+            echo "::error::NO TAP FILE (npm test failed before writing output)"
+          fi
