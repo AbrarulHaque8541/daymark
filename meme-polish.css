@@ -33,12 +33,12 @@
   margin-bottom: 0.75rem;
 }
 
-#meme-refresh:active:not(:disabled), #meme-clear:active:not(:disabled) {
+#meme-refresh:active:not(:disabled), #meme-clear:active:not(:disabled), #meme-copy:active:not(:disabled) {
   transform: scale(0.96);
   background: rgba(22, 112, 95, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
-  #meme-refresh:active:not(:disabled), #meme-clear:active:not(:disabled) {
+  #meme-refresh:active:not(:disabled), #meme-clear:active:not(:disabled), #meme-copy:active:not(:disabled) {
     transform: none;
   }
 }
@@ -150,7 +150,8 @@
 
 /* Focus-visible rings for keyboard users (accent #16705f) */
 #meme-refresh:focus-visible,
-#meme-clear:focus-visible {
+#meme-clear:focus-visible,
+#meme-copy:focus-visible {
   outline: 2px solid var(--accent, #16705f);
   outline-offset: 2px;
 }
@@ -160,7 +161,8 @@
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
   #meme-refresh:focus-visible,
-  #meme-clear:focus-visible {
+  #meme-clear:focus-visible,
+  #meme-copy:focus-visible {
     outline-color: var(--accent-bright, #2a8f7a);
   }
   #meme-result .feed-list-title { color: #6cc5ae; }
