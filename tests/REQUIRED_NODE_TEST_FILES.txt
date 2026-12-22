@@ -280,3 +280,6 @@ tests/meme-contract.test.js
 tests/dnd-logic.test.js
 tests/dnd-ui.test.js
 tests/dnd-contract.test.js
+tests/uni-logic.test.js
+tests/uni-ui.test.js
+tests/uni-contract.test.js
