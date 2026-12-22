@@ -1,0 +1,50 @@
+/* Main task list residual glass polish (accent #16705f).
+   Reduced-motion safe; dark-mode aware.
+   Completes additional Cycle B UI polish for core tasks experience.
+   Empty-state, press feedback, success flash. */
+
+.task-list:empty::after,
+.task-list.is-empty::after {
+  content: "No tasks yet. Add one above to get started.";
+  display: block;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--muted-text);
+  font-style: italic;
+  opacity: 0.85;
+  border: 1px dashed rgba(22, 112, 95, 0.25);
+  border-radius: 16px;
+  background: rgba(22, 112, 95, 0.04);
+  backdrop-filter: blur(8px);
+}
+
+.complete-button:active {
+  transform: scale(0.92);
+  background: rgba(22, 112, 95, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .complete-button:active { transform: none; }
+}
+
+.clear-completed.is-success {
+  color: var(--accent, #16705f);
+  animation: tasks-success-flash 1s ease-out;
+}
+@keyframes tasks-success-flash {
+  0% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0.3); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 112, 95, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clear-completed.is-success { animation: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .task-list:empty::after,
+  .task-list.is-empty::after {
+    border-color: rgba(42, 143, 122, 0.35);
+    background: rgba(22, 112, 95, 0.1);
+  }
+  .complete-button:active {
+    background: rgba(42, 143, 122, 0.3);
+  }
+}
