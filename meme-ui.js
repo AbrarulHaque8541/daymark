@@ -195,6 +195,28 @@
         resultEl.classList.remove('is-empty');
       }
       addLine(meme.name, 'feed-list-title');
+
+      // Copy name button (user gesture, Clipboard API, nothing saved)
+      const copyButton = doc.createElement('button');
+      copyButton.id = 'meme-copy';
+      copyButton.className = 'button button-quiet';
+      copyButton.setAttribute('type', 'button');
+      copyButton.setAttribute('title', 'Copy the meme template name to the clipboard');
+      copyButton.setAttribute('aria-label', 'Copy meme name ' + meme.name);
+      copyButton.textContent = 'Copy name';
+      copyButton.addEventListener('click', function () {
+        if (win && win.navigator && win.navigator.clipboard && typeof win.navigator.clipboard.writeText === 'function') {
+          win.navigator.clipboard.writeText(meme.name).then(function () {
+            status('Name copied to clipboard. Nothing saved on this device.', true);
+          }).catch(function () {
+            status('Could not copy the name in this browser.', false);
+          });
+        } else {
+          status('Clipboard is not available in this browser.', false);
+        }
+      });
+      if (resultEl.appendChild) resultEl.appendChild(copyButton);
+
       addLine('Template size \u00b7 ' + meme.width + ' \u00d7 ' + meme.height + ' px', 'feed-list-item');
 
       const captions = formatCount(meme.captions);
