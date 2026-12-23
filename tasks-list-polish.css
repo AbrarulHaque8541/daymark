@@ -1,7 +1,7 @@
 /* Main task list residual glass polish (accent #16705f).
    Reduced-motion safe; dark-mode aware.
    Completes additional Cycle B UI polish for core tasks experience.
-   Empty-state, press feedback, success flash. */
+   Empty-state, press feedback, success flash, a11y focus rings, completed glass. */
 
 .task-list:empty::after,
 .task-list.is-empty::after {
@@ -18,12 +18,30 @@
   backdrop-filter: blur(8px);
 }
 
+.task-row:focus-within {
+  outline: 2px solid var(--accent, #16705f);
+  outline-offset: 2px;
+  border-color: var(--accent-bright, #2a8f7a);
+  box-shadow: 0 0 0 3px rgba(22, 112, 95, 0.12), 0 10px 26px rgba(24, 40, 48, .08);
+}
+
+.complete-button:focus-visible {
+  outline: 2px solid var(--accent, #16705f);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(22, 112, 95, 0.18);
+}
+
 .complete-button:active {
   transform: scale(0.92);
   background: rgba(22, 112, 95, 0.2);
 }
 @media (prefers-reduced-motion: reduce) {
   .complete-button:active { transform: none; }
+}
+
+.task-row.is-complete {
+  opacity: 0.78;
+  background: rgba(22, 112, 95, 0.06);
 }
 
 .clear-completed.is-success {
@@ -46,5 +64,16 @@
   }
   .complete-button:active {
     background: rgba(42, 143, 122, 0.3);
+  }
+  .task-row:focus-within {
+    outline-color: var(--accent-bright, #2a8f7a);
+    box-shadow: 0 0 0 3px rgba(42, 143, 122, 0.22);
+  }
+  .complete-button:focus-visible {
+    outline-color: var(--accent-bright, #2a8f7a);
+    box-shadow: 0 0 0 3px rgba(42, 143, 122, 0.25);
+  }
+  .task-row.is-complete {
+    background: rgba(22, 112, 95, 0.12);
   }
 }
