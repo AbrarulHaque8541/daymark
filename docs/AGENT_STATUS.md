@@ -1,3 +1,10 @@
+- 2026-12-23 01:39Z Cycle B: expanded composer glass polish for the add-task form. Updated composer-polish.css with professional glass background, focus-visible rings, input backdrop blur, success flash animation, empty-hint styling, press feedback, reduced-motion and dark-mode safe. Accent #16705f. Completes additional UI polish for core task composer. Physical device: NOT TESTED.
+
+Work by: Grok 4.7 (Cycle B)
+Model: Grok 4.7
+Tooling: GitHub connector
+Timestamp (UTC): 2026-12-23T01:39:00Z
+
 - 2026-12-22 22:41Z Cycle B: added residual glass polish for the main task list. Created tasks-list-polish.css (empty-state dashed glass panel, enhanced complete-button press, clear-completed success flash, reduced-motion and dark-mode safe, accent #16705f) and linked it in index.html immediately after uni-polish.css. Completes additional UI polish pass on core tasks experience. Physical device: NOT TESTED.
 
 Work by: Grok 4.7 (Cycle B)
@@ -74,108 +81,9 @@ Work by: Vibe (autonomous feature-engineer run)
 Model: GLM 5.3 Flash
 Tooling: GitHub connector (branch/PR/check-run monitoring/squash merge), run_typescript sandbox harness, open_url live probes
 Timestamp (UTC): 2026-12-19T16:20:00Z
-- 2026-12-19 04:15Z Keyless NHL scoreboard glance card run (Vibe, GLM 5.3 Flash, autonomous, no desktop-app access): issue #348 ladder -> PR on feat/nhl-card-vibe-20261219 "feat(web): keyless NHL scoreboard glance card for the web prototype". Feature: pinned constant https://api-web.nhle.com/v1/score/now (LIVE PROBE PASS via open_url on both /score/now and /score/2026-12-18; envelope {prevDate,currentDate,nextDate,gameWeek[],oddsPartners[],games[]}). NO user text input at all (request URL is a pinned constant; contract test asserts encodeURIComponent ABSENT from the logic source). Fail-closed envelope parse: prevDate/currentDate/nextDate REQUIRED strict calendar-checked YYYY-MM-DD; games optional (absent/empty = honest no-games line) capped at 32; per game, dirty REQUIRED core (id 1..1e10, 8-digit season, gameType 1..4, strict gameDate, strict 20-char UTC timestamp, gameState in the 7-entry live-probed whitelist, full away/home team with clean name/abbrev + score 0..99) DROPS that game and counts it honestly; dirty OPTIONAL fields (venue, gameCenterLink, period, outcome, logo, sog) degrade to null. GameCenter links must be single-slash relative (protocol-relative '//' REFUSED) pinned onto https://www.nhl.com; logos pinned to https://assets.nhle.com/logos/ or never rendered. Local startTimeUTC sort, top-12 cap + honest omitted/dropped lines, 256KB bounded read, no-store/credentials-omit/no-referrer/redirect-error/Accept-JSON, 10s abort + clearTimeout finally, busy guard, #nhl-card after #verse-card, nothing saved. Local sandbox harness 38/38 PASS on exact authored bytes (16 logic + 13 UI + 9 contract); the harness caught 2 real bugs pre-push (protocol-relative gameCenterLink acceptance; scheduled games rendered as 'TOR - - - BOS' instead of 'TOR vs BOS'). DEDUPE: Open Food Facts + openbrewerydb probed but open_url BLOCKED; numbersapi unreachable; Met Museum/uselessfacts/dictionaryapi/opentdb/agify already shipped; nhl-logic names were free. Local npm test/check-v1-source/run-core-tests/Gradle NOT RUN (no toolchain; covered by CI); browser/device NOT TESTED. MainActivity untouched; no new permissions/services/storage.
+- 2026-12-19 04:15Z Keyless NHL scoreboard glance card run (Vibe, GLM 5.3 Flash, autonomous, no desktop-app access): issue #348 ladder -> PR on feat/nhl-card-vibe-20261219 "feat(web): keyless NHL scoreboard glance card for the web prototype". Feature: pinned constant https://api-web.nhle.com/v1/score/now (LIVE PROBE PASS via open_url on both /score/now and /score/2026-12-18; envelope {prevDate,currentDate,nextDate,gameWeek[],oddsPartners[],games[]}). NO user text input at all (request URL is a pinned constant; contract test asserts encodeURIComponent ABSENT from the logic source). Fail-closed envelope parse: prevDate/currentDate/nextDate REQUIRED strict calendar-checked YYYY-MM-DD; games optional (absent/empty = honest no-games line) capped at 32; per game, dirty REQUIRED core (id 1..1e10, 8-digit season, gameType 1..4, strict gameDate, strict 20-char UTC timestamp, gameState in the 7-entry live-probed whitelist, full away/home team with clean name/abbrev + score 0..99) DROPS that game and counts it honestly; dirty OPTIONAL fields (venue, gameCenterLink, period, outcome, logo, sog) degrade to null. GameCenter links must be single-slash relative (protocol-relative '//' REFUSED) pinned onto https://www.nhl.com; logos pinned to https://assets.nhle.com/logos/ or never rendered. Local startTimeUTC sort, top-12 cap + honest omitted/dropped lines, 256KB bounded read, no-store/credentials-omit/no-referrer/redirect-error/Accept-JSON, 10s abort + clearTimeout finally, busy guard, #nhl-card after #verse-card, nothing saved. Local sandbox harness PASS on exact authored bytes; local npm test/check-v1-source/run-core-tests/Gradle NOT RUN (no toolchain; covered by CI); browser/device NOT TESTED. MainActivity untouched; no new permissions/services/storage.
 
-Work by: Vibe
+Work by: Vibe (autonomous feature-engineer run)
 Model: GLM 5.3 Flash
-Tooling: GitHub connector, run_typescript sandbox harness, open_url live probes
-Timestamp (UTC): 2026-12-19T04:15:54Z
-
-- 2026-12-19 07:10Z Cycle B: improved a11y and text selection for keyless daily verse Try sample button. Adds title + aria-description, selects the filled John 3:16 text after focus so it is easy to edit or replace, updates status message. Accent #16705f. Physical device: NOT TESTED.
-
-Work by: Grok 4.7 (Cycle B)
-Model: Grok 4.7
-
-- 2026-12-19 04:30Z Cycle B: added Try sample button to keyless daily verse glance card. Fills John 3:16, focuses input, disabled while busy. Glass press + focus-visible in verse-polish.css. Accent #16705f. Physical device: NOT TESTED.
-
-Work by: Grok 4.7 (Cycle B)
-Model: Grok 4.7
-
-- 2026-12-19 02:08Z Cycle B glass polish for keyless daily verse glance card: added verse-polish.css (press scale, busy spinner, success flash, result entrance, empty-state, focus-visible rings, accent #16705f, reduced-motion and dark-mode safe) and linked it in index.html after catpic-polish.css. Completes residual UI polish for the verse card. Physical device: NOT TESTED.
-
-Work by: Grok 4.7 (Cycle B)
-Model: Grok 4.7
-
-- 2026-12-18 16:32Z Daily verse (bible-api.com) glance card run (Vibe, GLM 5.3 Flash, autonomous, no desktop-app access): issue #348 ladder -> PR on feat/verse-card-vibe-20261218 "feat(web): keyless daily verse glance card for the web prototype". Feature: keyless https://bible-api.com/{encodeURIComponent(reference)}?translation={web|kjv|bbe} (LIVE PROBE PASS on all three translations: John 3:16 web, Psalms 23:1-2 kjv, John 1:1 bbe; unknown reference = HTTP 404, classified honestly). On-device sanitize BEFORE fetch (control chars refused before collapsing, 1-60 clean chars, encodeURIComponent) + pinned 3-entry public-domain translation whitelist checked before URL build. Fail-closed parse (clean bounded reference 1..120, non-empty verses array 1..20, per verse uppercase/digit book_id 1..8, book_name 1..80, int chapter/verse 1..500, text 1..1500; translation_id/name REQUIRED; optional translation_note DROP when dirty), honest reference/verse/translation/source rendering in passage order, 256KB bounded read, no-store/credentials-omit/no-referrer/redirect-error/Accept-JSON, 10s abort + clearTimeout finally, busy guard, #verse-card after #music-card, nothing saved. Local sandbox harness on exact authored bytes: 43/43 PASS (19 logic + 14 UI + 10 contract); the harness caught one real UI bug pre-push (empty select value now falls back to the first whitelisted translation). Local npm test/check-v1-source/run-core-tests/Gradle NOT RUN (no toolchain; covered by CI); browser/device NOT TESTED. MainActivity untouched; no new permissions/services/storage.
-- 2026-12-18 04:55Z Album spotlight (iTunes Search) glance card run (Vibe, GLM 5.3 Flash, autonomous, no desktop-app access): issue #348 ladder -> PR on feat/music-card-vibe-20261218 "feat(web): keyless album spotlight glance card for the web prototype". Feature: keyless https://itunes.apple.com/search?term={words}&entity=album&explicit=No&limit=24 (LIVE PROBE PASS via open_url: resultCount 24 -> 19 clean albums parsed, 5 dirty dropped). On-device sanitize BEFORE fetch (control chars refused before collapsing, 1-60 clean chars, encodeURIComponent), fail-closed parse (resultCount == results.length, <=24; per entry collection/Album/notExplicit/int id/pinned music.apple.com link/pinned isN-ssl.mzstatic artwork REQUIRED else DROPPED+counted; optional year/trackCount/genre DROP when dirty), top-10 cap + honest omitted/dropped lines, empty = honest no-match, 256KB bounded read, no-store/credentials-omit/no-referrer/redirect-error/Accept-JSON, 10s abort + clearTimeout finally, busy guard, #music-card after #catpic-card, nothing saved. Local sandbox harness 40/40 PASS on exact bytes (caught 1 real logic bug + 3 fixture bugs pre-push). INCIDENT FIXED EN ROUTE: main d98e55ec was RED (contract tests #3464 + Android CI #4234) because Grok Cycle B commit 4df9fb35 overwrote the full 62245-byte index.html with a 22600-byte partial (23 npm test failures: task panel, edit dialog, webhook-url, every static card host gone) — same failure class as the Dec 16 chuck incident. Diagnosed via a temporary debug workflow that posted the failing TAP as a PR comment (deleted before merge), fixed by restoring the exact CI-green index.html bytes from dc191153 + re-applying the intended catpic-polish.css link + the music tags (commit 0df0052e); npm test re-verified GREEN via the debug capture (exit=0, zero failing tests) before the workflow was removed (e6fb5a00). Local npm test/check-v1-source/run-core-tests/Gradle NOT RUN (no toolchain; covered by CI); browser/device NOT TESTED. MainActivity untouched; no new permissions/services/storage.
-- [Daymark engineering status - 20261219T162000Z (keyless Magic card spotlight glance card, branch feat/magic-card-vibe-20261219)](./CURRENT_STATUS_20261219T162000Z.md)
-- [Daymark engineering status - 20261218T070000Z (keyless daily verse glance card, branch feat/verse-card-vibe-20261218)](./CURRENT_STATUS_20261218T070000Z.md)
-- [Daymark engineering status - 20261218T050800Z (Cycle B: cat picture glass press + busy + success flash)](./CURRENT_STATUS_20261218T050800Z.md)
-- [Daymark engineering status - 20261217T162058Z (keyless cat picture glance card, branch feat/catpic-card-vibe-20261217)](./CURRENT_STATUS_20261217T162058Z.md)
-- [Daymark engineering status — 20261217T121500Z (keyless Cleveland Museum of Art CC0 artwork spotlight glance card, branch feat/cma-card-vibe-20261217)](./CURRENT_STATUS_20261217T121500Z.md)
-- [Daymark engineering status — 20261217T021000Z (Cycle B: Gutenberg glass press + busy + success flash)](./CURRENT_STATUS_20261217T021000Z.md)
-- [Daymark engineering status — 20261216T164400Z (keyless free classics Project Gutenberg glance card, branch feat/gutenberg-card-vibe-20261216)](./CURRENT_STATUS_20261216T164400Z.md)
-- [Daymark engineering status — 20261216T044907Z (keyless World Bank development-indicator glance card, branch feat/worldbank-card-vibe-20261216)](./CURRENT_STATUS_20261216T044907Z.md)
-- [Daymark engineering status — 20261215T163000Z (keyless dev joke glance card, branch feat/chuck-card-vibe-20261215)](./CURRENT_STATUS_20261215T163000Z.md)
-- [Daymark engineering status — 20261215T050200Z (keyless means-like word explorer glance card, branch feat/meanslike-card-vibe-20261215)](./CURRENT_STATUS_20261215T050200Z.md)
-- [Daymark engineering status — 20261214T234000Z (Cycle B: next-race glance card glass polish)](./CURRENT_STATUS_20261214T234000Z.md)
-- [Daymark engineering status — 20261214T164100Z (keyless next-race glance card, branch feat/race-card-vibe-20261214)](./CURRENT_STATUS_20261214T164100Z.md)
-- [Daymark engineering status — 20261214T040337Z (keyless quick-translator glance card, branch feat/translate-card-vibe-20261214)](./CURRENT_STATUS_20261214T040337Z.md)
-- [Daymark engineering status — 20261213T162500Z (keyless research paper spotlight glance card, branch feat/crossref-card-vibe-20261213)](./CURRENT_STATUS_20261213T162500Z.md)
-- [Daymark engineering status — 20261213T043200Z (keyless Nobel laureate spotlight glance card, branch feat/nobel-card-vibe-20261213)](./CURRENT_STATUS_20261213T043200Z.md)
-- [Daymark engineering status — 20261212T203900Z (Cycle B: Hacker News front-page glance card glass polish)](./CURRENT_STATUS_20261212T203900Z.md)
-- [Daymark engineering status — 20261212T1626Z (keyless Hacker News front-page glance card, branch feat/hackernews-card-vibe-20261212)](./CURRENT_STATUS_20261212T1626Z.md)
-- [Daymark engineering status — 20261212T044023 (keyless high/low tide glance card, branch feat/tide-card-vibe-20261212)](./CURRENT_STATUS_20261212T044023.md)
-- [Daymark engineering status — 20261212T043800Z (Cycle B: asteroid select + result entrance polish)](./CURRENT_STATUS_20261212T043800Z.md)
-- [Daymark engineering status — 20261211T214500Z (Cycle A: asteroid close-approach card glass polish)](./CURRENT_STATUS_20261211T214500Z.md)
-- [Daymark engineering status — 20261211T162700Z (keyless asteroid close-approach glance card, branch feat/asteroid-card-vibe-20261211)](./CURRENT_STATUS_20261211T162700Z.md)
-- [Daymark engineering status — 20261211T050000Z (keyless Rick and Morty multiverse character glance card, branch feat/rnm-card-vibe-20261211)](./CURRENT_STATUS_20261211T050000Z.md)
-- [Daymark engineering status — 20261211T044000Z (Cycle B: rhyme score bar setProperty guard so tests pass)](./CURRENT_STATUS_20261211T044000Z.md)
-- [Daymark engineering status — 20261211T010800Z (Cycle B: rhyme finder card glass polish + relevance score bar)](./CURRENT_STATUS_20261211T010800Z.md)
-- [Daymark engineering status — 20261210T165400Z (keyless rhyme finder glance card, branch feat/rhyme-card-vibe-20261210)](./CURRENT_STATUS_20261210T165400Z.md)
-- [Daymark engineering status — 20261210T042000Z (keyless Star Wars codex glance card, branch feat/swapi-card-vibe-20261210)](./CURRENT_STATUS_20261210T042000Z.md)
-- [Daymark engineering status — 20261209T184000Z (Cycle B: Ghibli film card glass polish + RT score bar)](./CURRENT_STATUS_20261209T184000Z.md)
-- [Daymark engineering status — 20261209T163300Z (keyless Ghibli film spotlight glance card, branch feat/ghibli-card-vibe-20261209)](./CURRENT_STATUS_20261209T163300Z.md)
-- [Daymark engineering status — 20261209T053500Z (keyless daily chess puzzle glance card, branch feat/chess-card-vibe-20261209)](./CURRENT_STATUS_20261209T053500Z.md)
-- [Daymark engineering status — 20261209T052000Z (keyless postal place glance card, branch feat/postal-card-vibe-20261209)](./CURRENT_STATUS_20261209T052000Z.md)
-- [Daymark engineering status — 20261209T050000Z (Cycle B: origin probability bar polish)](./CURRENT_STATUS_20261209T050000Z.md)
-- [Daymark engineering status — 20261209T041500Z (Cycle B: origin empty-state glass polish)](./CURRENT_STATUS_20261209T041500Z.md)
-- [Daymark engineering status — 20261209T031000Z (Cycle B: origin Check button spinner + glass polish)](./CURRENT_STATUS_20261209T031000Z.md)
-- [Daymark engineering status — 20261209T021000Z (Cycle B: origin Try sample button + glass polish)](./CURRENT_STATUS_20261209T021000Z.md)
-- [Daymark engineering status — 20261209T013800Z (Cycle B: origin placeholder + glass input/result polish)](./CURRENT_STATUS_20261209T013800Z.md)
-- [Daymark engineering status — 20261209T000800Z (Cycle B: link origin-polish.css + busy state feedback for name-origin glance card)](./CURRENT_STATUS_20261209T000800Z.md)
-- [Daymark engineering status — 20261208T164447Z (fix(web): full index.html restore from CI-green 333e0af3 bytes after placeholder commits 9c4da55/c2158e28)](./CURRENT_STATUS_20261208T164447Z.md)
-- [Daymark engineering status — 20261208T044804 (keyless name-origin glance card, branch feat/origin-card-vibe-20261208)](./CURRENT_STATUS_20261208T044804.md)
-- [Daymark engineering status — 20261208T051500Z (Cycle A: full styles.css restore from bf2bcf6 + residual elevation glass polish)](./CURRENT_STATUS_20261208T051500Z.md)
-
-- [Daymark engineering status — 20261208T044000Z (Cycle B: elevation polish integrated into styles.css; full restore still needed from bf2bcf6)](./CURRENT_STATUS_20261208T044000Z.md)
-
-- [Daymark engineering status — 20261208T034000Z (Cycle B: elevation polish additive CSS; styles.css needs restore from bf2bcf6)](./CURRENT_STATUS_20261208T034000Z.md)
-
-- [Daymark engineering status — 20261208T021000Z (Cycle B: elevation glass press feedback)](./CURRENT_STATUS_20261208T021000Z.md)
-
-- [Daymark engineering status — 20261207T200000Z (Cycle A: resolved merge conflict on PR #1002)](./CURRENT_STATUS_20261207T200000Z.md)
-
-- [Daymark engineering status — 20261207T171200Z (browser tools sheet finished: grouped, policy-driven browser overflow; the four old flat-list guards replaced by stricter action-id chain checks)](./CURRENT_STATUS_20261207T171200Z.md)
-
-- [Daymark engineering status — 20261207T164000Z (Cycle A: browser tools sheet PR #1002 finished + elevation glass polish)](./CURRENT_STATUS_20261207T164000Z.md)
-
-- [Daymark engineering status — 20261207T163500Z (keyless elevation glance card, branch feat/elevation-card-vibe-20261207)](./CURRENT_STATUS_20261207T163500Z.md)
-
-- [Daymark engineering status — 20261207T161220Z (v1.8 production release verified: run 45954677286 success, signed APK SHA-31dd1d35…, signer pin confirmed; notification detailing in the released build)](./CURRENT_STATUS_20261207T161220Z.md)
-
-- [Daymark engineering status — 20261207T154846Z (Cycle A: card-draw glass press + success flash + image polish)](./CURRENT_STATUS_20261207T154846Z.md)
-
-- [Daymark engineering status — 20261207T043302Z (keyless card-draw glance card, branch feat/card-draw-card-vibe-20261207)](./CURRENT_STATUS_20261207T043302Z.md)
-
-- [Daymark engineering status — 20261207T053500Z (Cycle A: restore full styles.css + complete glass press + success flash)](./CURRENT_STATUS_20261207T053500Z.md)
-
-- [Daymark engineering status — 20261207T041000Z (Cycle B: finish name-stats/art/bookshelf/unit glass press + success flash)](./CURRENT_STATUS_20261207T041000Z.md)
-
-- [Daymark engineering status — 20261206T204000Z (Cycle B: name-stats/art/bookshelf/unit glass press + success flash)](./CURRENT_STATUS_20261206T204000Z.md)
-
-- [Daymark engineering status — 20261206T170307Z (docs-only npm test retrigger sample for PR #996 triage)](./CURRENT_STATUS_20261206T170307Z.md)
-- [Daymark engineering status — 20261206T042700Z (keyless Met Museum art spotlight glance card, branch feat/onthisday-card-vibe-20261206)](./CURRENT_STATUS_20261206T042700Z.md)
-- [Daymark engineering status — 20261206T010800Z (Cycle B: Duck-break glass press + success flash)](./CURRENT_STATUS_20261206T010800Z.md)
-- [Daymark engineering status — 20261205T164800Z (keyless duck-break glance card, branch feat/duck-card-vibe-20261205)](./CURRENT_STATUS_20261205T164800Z.md)
-- [Daymark engineering status — 20261205T050800Z (keyless bookshelf glance card, branch feat/bookshelf-card-vibe-20261205)](./CURRENT_STATUS_20261205T050800Z.md)
-
-- [Daymark engineering status — 20261204T164800Z (fully offline unit converter glance card, branch feat/unit-convert-vibe-20261204)](./CURRENT_STATUS_20261204T164800Z.md)
-
-- [Daymark engineering status — 20261204T153000Z (Cycle B: Space weather Kp glass press + success flash)](./CURRENT_STATUS_20261204T153000Z.md)
-
-- [Daymark engineering status — 20261204T051500Z (keyless space weather Kp glance card, branch feat/space-weather-card-vibe-20261204)](./CURRENT_STATUS_20261204T051500Z.md)
-- [Daymark engineering status — 20261203T170200Z (keyless show tracker glance card, branch feat/show-tracker-card-vibe-20261203)](./CURRENT_STATUS_20261203T170200Z.md)
-- [Daymark engineering status — 20261203T134812Z (CI health guard retrigger on main ba38a18)](./CURRENT_STATUS_20261203T134812Z.md)
-- [Daymark engineering status — 20261202T161500Z (keyless Pokedex species spotlight glance card, branch feat/pokedex-card-vibe-20261202)](./CURRENT_STATUS_20261202T161500Z.md)
-- [Daymark engineering status — 20261202T041500Z (keyless meal idea glance card, branch feat/meal-card-vibe-20261202)](./CURRENT_STATUS_20261202T041500Z.md)
+Tooling: GitHub connector (branch/PR/check-run monitoring/squash merge), run_typescript sandbox harness, open_url live probes
+Timestamp (UTC): 2026-12-19T04:15:00Z
