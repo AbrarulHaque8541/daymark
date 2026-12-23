@@ -1,0 +1,36 @@
+/* Task tools and filters residual glass polish (accent #16705f).
+   Reduced-motion safe; dark-mode aware.
+   Completes additional Cycle A UI polish for core tasks experience.
+   Press feedback on filters, search tools, and action buttons. */
+
+.filter-button:active,
+.tool-button:active,
+.empty-clear-search:active,
+#clear-search:active,
+#reset-view:active,
+#sort-toggle:active {
+  transform: scale(0.96);
+  background: rgba(22, 112, 95, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-button:active,
+  .tool-button:active,
+  .empty-clear-search:active,
+  #clear-search:active,
+  #reset-view:active,
+  #sort-toggle:active {
+    transform: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .filter-button:active,
+  .tool-button:active,
+  .empty-clear-search:active,
+  #clear-search:active,
+  #reset-view:active,
+  #sort-toggle:active {
+    background: rgba(42, 143, 122, 0.22);
+  }
+}
