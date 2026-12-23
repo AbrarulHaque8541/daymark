@@ -286,3 +286,6 @@ tests/uni-contract.test.js
 tests/bundesliga-logic.test.js
 tests/bundesliga-ui.test.js
 tests/bundesliga-contract.test.js
+tests/openalex-logic.test.js
+tests/openalex-ui.test.js
+tests/openalex-contract.test.js
