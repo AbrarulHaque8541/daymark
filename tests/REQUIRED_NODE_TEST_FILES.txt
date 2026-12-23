@@ -283,3 +283,6 @@ tests/dnd-contract.test.js
 tests/uni-logic.test.js
 tests/uni-ui.test.js
 tests/uni-contract.test.js
+tests/bundesliga-logic.test.js
+tests/bundesliga-ui.test.js
+tests/bundesliga-contract.test.js
