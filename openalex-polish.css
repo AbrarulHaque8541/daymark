@@ -3,7 +3,7 @@
    Completes residual Cycle B UI polish for the keyless OpenAlex card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result entrance, empty-state,
-   focus-visible rings. */
+   focus-visible rings. Cycle A: high-contrast focus + spinner performance. */
 
 #openalex-card {
   position: relative;
@@ -48,6 +48,7 @@
   cursor: progress;
   position: relative;
   padding-right: 1.8em;
+  will-change: opacity;
 }
 #openalex-refresh.is-busy::after {
   content: '';
@@ -61,13 +62,14 @@
   border-top-color: var(--accent, #16705f);
   border-radius: 50%;
   animation: openalex-spin 0.8s linear infinite;
+  will-change: transform;
 }
 @keyframes openalex-spin {
   to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #openalex-refresh.is-busy { opacity: 0.8; }
-  #openalex-refresh.is-busy::after { animation: none; border-top-color: rgba(22, 112, 95, 0.5); }
+  #openalex-refresh.is-busy { opacity: 0.8; will-change: auto; }
+  #openalex-refresh.is-busy::after { animation: none; border-top-color: rgba(22, 112, 95, 0.5); will-change: auto; }
 }
 @media (prefers-color-scheme: dark) {
   #openalex-refresh.is-busy::after {
@@ -138,19 +140,21 @@
   }
 }
 
-/* Focus-visible rings for keyboard users (accent #16705f) */
+/* Focus-visible rings for keyboard users (accent #16705f) — high-contrast */
 #openalex-refresh:focus-visible,
 #openalex-clear:focus-visible {
-  outline: 2px solid var(--accent, #16705f);
-  outline-offset: 2px;
+  outline: 3px solid var(--accent, #16705f);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
 }
 
 /* Result links a11y focus */
 #openalex-result a.feed-list-item:focus-visible {
-  outline: 2px solid var(--accent, #16705f);
-  outline-offset: 2px;
-  background: rgba(22, 112, 95, 0.08);
+  outline: 3px solid var(--accent, #16705f);
+  outline-offset: 3px;
+  background: rgba(22, 112, 95, 0.1);
   border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 @media (prefers-color-scheme: dark) {
   #openalex-card {
@@ -161,9 +165,10 @@
   #openalex-clear:focus-visible,
   #openalex-result a.feed-list-item:focus-visible {
     outline-color: var(--accent-bright, #2a8f7a);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
   }
   #openalex-result a.feed-list-item:focus-visible {
-    background: rgba(42, 143, 122, 0.15);
+    background: rgba(42, 143, 122, 0.18);
   }
   #openalex-result .feed-list-title { color: #6cc5ae; }
 }
