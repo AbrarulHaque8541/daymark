@@ -292,3 +292,6 @@ tests/openalex-contract.test.js
 tests/cocktail-logic.test.js
 tests/cocktail-ui.test.js
 tests/cocktail-contract.test.js
+tests/final-space-logic.test.js
+tests/final-space-ui.test.js
+tests/final-space-contract.test.js
