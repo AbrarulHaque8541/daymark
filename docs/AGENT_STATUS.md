@@ -1,3 +1,10 @@
+- 2026-12-24 02:55Z Cycle A: fixed critical stub truncation of index.html. Previous Cycle B commits had overwritten the full prototype with a 14-line placeholder, breaking every contract test that asserts script tags, card IDs, polish CSS links, and unique elements. Restored the complete 885-line index.html from the last good commit (c1243b6) and correctly inserted the openalex-polish.css link immediately after tasks-list-polish.css. Local sandbox: npm test 3992/3992 PASS. CI re-triggered on push. Physical device: NOT TESTED.
+
+Work by: Grok 4.7 (Cycle A)
+Model: Grok 4.7
+Tooling: GitHub connector, local npm test
+Timestamp (UTC): 2026-12-24T02:55:00Z
+
 - 2026-12-24 01:39Z Cycle B: added residual a11y polish to the OpenAlex research glance card. Enhanced openalex-ui.js with explicit aria-labels on DOI and source links plus role/aria-label on results region; updated openalex-polish.css with focus-visible rings and focus backgrounds for result links. Accent #16705f. Reduced-motion and dark-mode safe. Completes additional small a11y improvement. Physical device: NOT TESTED.
 
 Work by: Grok 4.7 (Cycle B)
