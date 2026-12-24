@@ -1,0 +1,35 @@
+name: debug npm capture (temporary, will be deleted)
+
+on:
+  pull_request:
+    branches: [ "**" ]
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Run npm test
+        run: |
+          set -o pipefail
+          npm test > full-tap.txt 2>&1 || true
+          tail -60 full-tap.txt > debug-tail.txt
+          grep -n -A 12 "^not ok" full-tap.txt > debug-failures.txt || true
+      - name: Push capture to the branch
+        run: |
+          git config user.name "debug-capture-bot"
+          git config user.email "debug-capture-bot@users.noreply.github.com"
+          mkdir -p debug-capture
+          cp debug-failures.txt debug-capture/failures.txt || true
+          cp debug-tail.txt debug-capture/tail.txt || true
+          git add debug-capture
+          git commit -m "[skip ci] debug capture of npm test failures"
+          git push
