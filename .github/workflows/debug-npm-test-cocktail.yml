@@ -1,0 +1,57 @@
+name: debug-npm-test-cocktail
+
+on:
+  push:
+    branches:
+      - feat/cocktail-card-vibe-20261224
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the event ref
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 20
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+      - name: Run npm test capture
+        run: |
+          set +e
+          npm test > full-tap.txt 2>&1
+          echo "exit=$?" > exit-code.txt
+          grep -n -A8 '^not ok' full-tap.txt > failures.txt || true
+          tail -60 full-tap.txt > tail.txt
+          cat exit-code.txt
+      - name: Run source checks capture
+        run: |
+          set +e
+          sh android-app/tools/check-v1-source.sh > check-v1.txt 2>&1
+          echo "exit=$?" >> check-v1.txt
+          tail -40 check-v1.txt
+        continue-on-error: true
+      - name: Post results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## debug capture (temporary, will be deleted)"
+            echo '```'
+            cat exit-code.txt
+            echo '--- failures (grep not ok) ---'
+            head -c 6000 failures.txt
+            echo ''
+            echo '--- tail ---'
+            head -c 3000 tail.txt
+            echo ''
+            echo '--- check-v1-source ---'
+            head -c 3000 check-v1.txt
+            echo '```'
+          } > body.md
+          gh issue comment 348 --repo "${{ github.repository }}" --body-file body.md
