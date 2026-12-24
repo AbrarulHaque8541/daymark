@@ -1,0 +1,60 @@
+  ...
+# Subtest: share falls back to clipboard when native sharing is unavailable
+ok 4062 - share falls back to clipboard when native sharing is unavailable
+  ---
+  duration_ms: 0.503947
+  ...
+# Subtest: share reports clipboard failure when native sharing is unavailable and copy rejects
+ok 4063 - share reports clipboard failure when native sharing is unavailable and copy rejects
+  ---
+  duration_ms: 0.500011
+  ...
+# Subtest: share reports clipboard failure when writeText throws synchronously
+ok 4064 - share reports clipboard failure when writeText throws synchronously
+  ---
+  duration_ms: 0.474253
+  ...
+# Subtest: share reports unavailable when neither native sharing nor clipboard is present
+ok 4065 - share reports unavailable when neither native sharing nor clipboard is present
+  ---
+  duration_ms: 0.536365
+  ...
+# Subtest: share reports nothing when the zones module is missing
+ok 4066 - share reports nothing when the zones module is missing
+  ---
+  duration_ms: 0.0806
+  ...
+# Subtest: save overlap downloads the offline summary, cleans up, and clears busy state
+ok 4067 - save overlap downloads the offline summary, cleans up, and clears busy state
+  ---
+  duration_ms: 0.679015
+  ...
+# Subtest: save reports nothing when the zones module is missing
+ok 4068 - save reports nothing when the zones module is missing
+  ---
+  duration_ms: 0.08127
+  ...
+# Subtest: save fails closed when Blob and object-URL support is unavailable
+ok 4069 - save fails closed when Blob and object-URL support is unavailable
+  ---
+  duration_ms: 0.481483
+  ...
+# Subtest: save fails closed when the document body cannot host a download link
+ok 4070 - save fails closed when the document body cannot host a download link
+  ---
+  duration_ms: 0.547551
+  ...
+# Subtest: save reports a download failure and revokes the object URL
+ok 4071 - save reports a download failure and revokes the object URL
+  ---
+  duration_ms: 0.819834
+  ...
+1..4071
+# tests 4071
+# suites 0
+# pass 4068
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38072.164635
