@@ -3,6 +3,8 @@ name: debug npm capture (temporary, will be deleted)
 on:
   pull_request:
     branches: [ "**" ]
+  push:
+    branches: [ "feat/final-space-card-vibe-20261224" ]
 
 permissions:
   contents: write
@@ -16,20 +18,27 @@ jobs:
         with:
           node-version: 20
       - name: Install
-        run: npm install --no-audit --no-fund
-      - name: Run npm test
+        if: always()
         run: |
-          set -o pipefail
-          npm test > full-tap.txt 2>&1 || true
-          tail -60 full-tap.txt > debug-tail.txt
-          grep -n -A 12 "^not ok" full-tap.txt > debug-failures.txt || true
+          (npm install --no-audit --no-fund > install-log.txt 2>&1) || echo "INSTALL FAILED" > install-status.txt
+          tail -25 install-log.txt > debug-install.txt || true
+      - name: Run npm test
+        if: always()
+        run: |
+          (npm test > full-tap.txt 2>&1) || true
+          tail -60 full-tap.txt > debug-tail.txt || true
+          grep -n -A 12 "^not ok" full-tap.txt > debug-failures.txt || echo "no not-ok lines" > debug-failures.txt
       - name: Push capture to the branch
+        if: always()
         run: |
           git config user.name "debug-capture-bot"
           git config user.email "debug-capture-bot@users.noreply.github.com"
           mkdir -p debug-capture
           cp debug-failures.txt debug-capture/failures.txt || true
           cp debug-tail.txt debug-capture/tail.txt || true
-          git add debug-capture
-          git commit -m "[skip ci] debug capture of npm test failures"
-          git push
+          cp debug-install.txt debug-capture/install.txt || true
+          cp install-status.txt debug-capture/install-status.txt || true
+          cp full-tap.txt debug-capture/full-tap.txt || true
+          git add debug-capture || true
+          git commit -m "debug capture of npm test results" || echo "nothing to commit"
+          git push || true
