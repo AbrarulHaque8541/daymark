@@ -171,10 +171,14 @@ test('the fetch path parses a clean envelope over a bounded response', async () 
 });
 
 test('HTTP failures are classified with friendly typed errors', async () => {
-  const err = await assert.rejects(
-    () => cocktail.fetchesRandomCocktail(async () => ({ ok: false, status: 503, body: streamBody('') })),
-    /server problem/
-  );
+  let err = null;
+  try {
+    await cocktail.fetchesRandomCocktail(async () => ({ ok: false, status: 503, body: streamBody('') }));
+  } catch (caught) {
+    err = caught;
+  }
+  assert.ok(err, 'the 503 call must reject');
+  assert.match(err.message, /server problem/);
   assert.equal(err.originalMessage, 'HTTP 503');
   await assert.rejects(
     () => cocktail.fetchesRandomCocktail(async () => ({ ok: false, status: 429, body: streamBody('') })),
