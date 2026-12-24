@@ -73,6 +73,8 @@
     result.id = 'openalex-result';
     result.className = 'feed-list is-empty';
     result.setAttribute('aria-live', 'polite');
+    result.setAttribute('role', 'region');
+    result.setAttribute('aria-label', 'Open-access research results');
     aside.appendChild(result);
 
     const body = doc.body;
@@ -206,6 +208,7 @@
       link.setAttribute('href', work.doiUrl);
       link.setAttribute('rel', 'noopener noreferrer');
       link.setAttribute('title', 'Open the work page at doi.org (opens in new context)');
+      link.setAttribute('aria-label', 'Open DOI page for this work: ' + displayTitle(work.title));
       link.textContent = work.doiUrl;
       if (resultEl.appendChild) resultEl.appendChild(link);
     }
@@ -244,6 +247,7 @@
         link.setAttribute('href', draw.sourceUrl);
         link.setAttribute('rel', 'noopener noreferrer');
         link.setAttribute('title', 'Open the OpenAlex site (opens in new context)');
+        link.setAttribute('aria-label', 'Browse the full OpenAlex open-access index');
         link.textContent = 'Browse OpenAlex (no account, no API key)';
         if (resultEl.appendChild) resultEl.appendChild(link);
       }
