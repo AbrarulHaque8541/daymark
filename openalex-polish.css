@@ -144,14 +144,26 @@
   outline: 2px solid var(--accent, #16705f);
   outline-offset: 2px;
 }
+
+/* Result links a11y focus */
+#openalex-result a.feed-list-item:focus-visible {
+  outline: 2px solid var(--accent, #16705f);
+  outline-offset: 2px;
+  background: rgba(22, 112, 95, 0.08);
+  border-radius: 4px;
+}
 @media (prefers-color-scheme: dark) {
   #openalex-card {
     background: linear-gradient(160deg, rgba(22, 112, 95, 0.18), rgba(255, 255, 255, 0.06));
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
   #openalex-refresh:focus-visible,
-  #openalex-clear:focus-visible {
+  #openalex-clear:focus-visible,
+  #openalex-result a.feed-list-item:focus-visible {
     outline-color: var(--accent-bright, #2a8f7a);
+  }
+  #openalex-result a.feed-list-item:focus-visible {
+    background: rgba(42, 143, 122, 0.15);
   }
   #openalex-result .feed-list-title { color: #6cc5ae; }
 }
