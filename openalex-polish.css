@@ -3,12 +3,14 @@
    Completes residual Cycle B UI polish for the keyless OpenAlex card.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result entrance, empty-state,
-   focus-visible rings. Cycle A: high-contrast focus + spinner performance. */
+   focus-visible rings. Cycle A: high-contrast focus + spinner performance.
+   Cycle A (2026-12-24): subtle accent glass border for clearer definition. */
 
 #openalex-card {
   position: relative;
   overflow: hidden;
   border-radius: 22px;
+  border: 1px solid rgba(22, 112, 95, 0.18);
   background: linear-gradient(160deg, rgba(22, 112, 95, 0.08), rgba(255, 255, 255, 0.35));
   backdrop-filter: blur(14px) saturate(1.15);
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
@@ -159,6 +161,7 @@
 @media (prefers-color-scheme: dark) {
   #openalex-card {
     background: linear-gradient(160deg, rgba(22, 112, 95, 0.18), rgba(255, 255, 255, 0.06));
+    border-color: rgba(42, 143, 122, 0.28);
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
   #openalex-refresh:focus-visible,
