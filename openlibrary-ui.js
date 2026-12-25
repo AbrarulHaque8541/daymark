@@ -126,11 +126,12 @@
       if (formEl && formEl.setAttribute) formEl.setAttribute('aria-busy', busy ? 'true' : 'false');
     }
 
-    function setStatus(message, isError) {
+    function setStatus(message, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = message;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', !!isError);
+        statusEl.classList.toggle('is-success', !!isSuccess);
       }
     }
 
@@ -141,7 +142,7 @@
           resultEl.classList.add('is-empty');
         }
       }
-      setStatus('Cleared. Nothing was saved on this device.', false);
+      setStatus('Cleared. Nothing was saved on this device.', false, false);
     }
 
     function renderWork(work) {
@@ -214,21 +215,21 @@
     async function onRefresh() {
       if (busy) return;
       if (!api || typeof api.fetchesWork !== 'function') {
-        setStatus('The Open Library books are unavailable in this environment.', true);
+        setStatus('The Open Library books are unavailable in this environment.', true, false);
         return;
       }
       setBusy(true);
-      setStatus('Loading a book from the Open Library API...', false);
+      setStatus('Loading a book from the Open Library API...', false, false);
       try {
         const work = await api.fetchesWork(fetchImpl);
         renderWork(work);
-        setStatus('Loaded ' + work.title + ' at ' + now() + '. Nothing is saved on this device.', false);
+        setStatus('Loaded ' + work.title + ' at ' + now() + '. Nothing is saved on this device.', false, true);
       } catch (error) {
         const friendly = typeof api.classifiesError === 'function' ? api.classifiesError(error) : null;
         const typed = error && typeof error.originalMessage === 'string' && error.originalMessage.length > 0
           ? String(error.message || '')
           : '';
-        setStatus(friendly || typed || 'The Open Library book could not load. Check your connection and try again.', true);
+        setStatus(friendly || typed || 'The Open Library book could not load. Check your connection and try again.', true, false);
       } finally {
         setBusy(false);
       }
