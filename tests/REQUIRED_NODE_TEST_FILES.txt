@@ -295,3 +295,6 @@ tests/cocktail-contract.test.js
 tests/final-space-logic.test.js
 tests/final-space-ui.test.js
 tests/final-space-contract.test.js
+tests/yugioh-logic.test.js
+tests/yugioh-ui.test.js
+tests/yugioh-contract.test.js
