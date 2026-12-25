@@ -130,11 +130,12 @@
       if (formEl && formEl.setAttribute) formEl.setAttribute('aria-busy', busy ? 'true' : 'false');
     }
 
-    function setStatus(message, isError) {
+    function setStatus(message, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = message;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', !!isError);
+        statusEl.classList.toggle('is-success', !!isSuccess);
       }
     }
 
@@ -145,7 +146,7 @@
           resultEl.classList.add('is-empty');
         }
       }
-      setStatus('Cleared. Nothing was saved on this device.', false);
+      setStatus('Cleared. Nothing was saved on this device.', false, false);
     }
 
     function statsLine(card) {
@@ -252,21 +253,21 @@
     async function onRefresh() {
       if (busy) return;
       if (!api || typeof api.fetchesCard !== 'function') {
-        setStatus('The Yu-Gi-Oh! card is unavailable in this environment.', true);
+        setStatus('The Yu-Gi-Oh! card is unavailable in this environment.', true, false);
         return;
       }
       setBusy(true);
-      setStatus('Loading a random card from the Yu-Gi-Oh! Pro API...', false);
+      setStatus('Loading a random card from the Yu-Gi-Oh! Pro API...', false, false);
       try {
         const card = await api.fetchesCard(fetchImpl);
         renderCard(card);
-        setStatus('Loaded ' + card.name + ' at ' + now() + '. Nothing is saved on this device.', false);
+        setStatus('Loaded ' + card.name + ' at ' + now() + '. Nothing is saved on this device.', false, true);
       } catch (error) {
         const friendly = typeof api.classifiesError === 'function' ? api.classifiesError(error) : null;
         const typed = error && typeof error.originalMessage === 'string' && error.originalMessage.length > 0
           ? String(error.message || '')
           : '';
-        setStatus(friendly || typed || 'The Yu-Gi-Oh! card could not load. Check your connection and try again.', true);
+        setStatus(friendly || typed || 'The Yu-Gi-Oh! card could not load. Check your connection and try again.', true, false);
       } finally {
         setBusy(false);
       }
