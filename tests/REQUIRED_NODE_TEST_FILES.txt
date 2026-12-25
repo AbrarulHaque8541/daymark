@@ -298,3 +298,6 @@ tests/final-space-contract.test.js
 tests/yugioh-logic.test.js
 tests/yugioh-ui.test.js
 tests/yugioh-contract.test.js
+tests/openlibrary-logic.test.js
+tests/openlibrary-ui.test.js
+tests/openlibrary-contract.test.js
