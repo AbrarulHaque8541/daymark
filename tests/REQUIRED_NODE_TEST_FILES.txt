@@ -301,3 +301,6 @@ tests/yugioh-contract.test.js
 tests/openlibrary-logic.test.js
 tests/openlibrary-ui.test.js
 tests/openlibrary-contract.test.js
+tests/digimon-logic.test.js
+tests/digimon-ui.test.js
+tests/digimon-contract.test.js
