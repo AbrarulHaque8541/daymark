@@ -304,3 +304,6 @@ tests/openlibrary-contract.test.js
 tests/digimon-logic.test.js
 tests/digimon-ui.test.js
 tests/digimon-contract.test.js
+tests/hogwarts-logic.test.js
+tests/hogwarts-ui.test.js
+tests/hogwarts-contract.test.js
