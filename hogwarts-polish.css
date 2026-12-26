@@ -5,7 +5,7 @@
    so this polish styles text lines, controls and status only.
    Complements shared briefing-card and feed-status rules.
    Press feedback, busy spinner, success flash, result entrance, empty-state,
-   focus-visible rings. */
+   focus-visible rings. House-color accents for the four houses. */
 
 #hogwarts-card {
   position: relative;
@@ -217,11 +217,68 @@
   text-decoration: underline;
 }
 
+/* House-color accents (softened for glass; accent #16705f fallback) */
+#hogwarts-result .hogwarts-item.hogwarts-house-gryffindor {
+  border-left-color: #c41e3a;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-gryffindor .hogwarts-title,
+#hogwarts-result .hogwarts-item.hogwarts-house-gryffindor .hogwarts-house {
+  color: #ae0001;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-slytherin {
+  border-left-color: #2a623d;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-slytherin .hogwarts-title,
+#hogwarts-result .hogwarts-item.hogwarts-house-slytherin .hogwarts-house {
+  color: #1a472a;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw {
+  border-left-color: #222f5b;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw .hogwarts-title,
+#hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw .hogwarts-house {
+  color: #0e1a40;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff {
+  border-left-color: #ecb939;
+}
+#hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff .hogwarts-title,
+#hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff .hogwarts-house {
+  color: #c9a227;
+}
 @media (prefers-color-scheme: dark) {
   #hogwarts-card .hogwarts-title,
   #hogwarts-card .hogwarts-house,
   #hogwarts-card .hogwarts-source a {
     color: #6fc7b3;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-gryffindor {
+    border-left-color: #e04a5f;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-gryffindor .hogwarts-title,
+  #hogwarts-result .hogwarts-item.hogwarts-house-gryffindor .hogwarts-house {
+    color: #ff6b7a;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-slytherin {
+    border-left-color: #3d8b5a;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-slytherin .hogwarts-title,
+  #hogwarts-result .hogwarts-item.hogwarts-house-slytherin .hogwarts-house {
+    color: #5cb87a;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw {
+    border-left-color: #3a4f8a;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw .hogwarts-title,
+  #hogwarts-result .hogwarts-item.hogwarts-house-ravenclaw .hogwarts-house {
+    color: #7a9cff;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff {
+    border-left-color: #f0c75e;
+  }
+  #hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff .hogwarts-title,
+  #hogwarts-result .hogwarts-item.hogwarts-house-hufflepuff .hogwarts-house {
+    color: #ffd966;
   }
 }
 

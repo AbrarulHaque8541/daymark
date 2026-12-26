@@ -163,6 +163,13 @@
       const item = doc.createElement('article');
       item.className = 'feed-item hogwarts-item';
 
+      if (typeof character.house === 'string') {
+        const houseKey = character.house.toLowerCase();
+        if (item.classList && typeof item.classList.add === 'function') {
+          item.classList.add('hogwarts-house-' + houseKey);
+        }
+      }
+
       const title = doc.createElement('h3');
       title.className = 'hogwarts-title';
       title.textContent = character.name;
