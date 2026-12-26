@@ -126,11 +126,12 @@
       if (formEl && formEl.setAttribute) formEl.setAttribute('aria-busy', busy ? 'true' : 'false');
     }
 
-    function setStatus(message, isError) {
+    function setStatus(message, isError, isSuccess) {
       if (!statusEl) return;
       statusEl.textContent = message;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
         statusEl.classList.toggle('is-error', !!isError);
+        statusEl.classList.toggle('is-success', !!isSuccess && !isError);
       }
     }
 
@@ -141,7 +142,7 @@
           resultEl.classList.add('is-empty');
         }
       }
-      setStatus('Cleared. Nothing was saved on this device.', false);
+      setStatus('Cleared. Nothing was saved on this device.', false, false);
     }
 
     function renderDigimon(digimon) {
@@ -205,21 +206,21 @@
     async function onRefresh() {
       if (busy) return;
       if (!api || typeof api.fetchesDigimon !== 'function') {
-        setStatus('The Digimon codex is unavailable in this environment.', true);
+        setStatus('The Digimon codex is unavailable in this environment.', true, false);
         return;
       }
       setBusy(true);
-      setStatus('Loading a Digimon from the public Digimon API...', false);
+      setStatus('Loading a Digimon from the public Digimon API...', false, false);
       try {
         const digimon = await api.fetchesDigimon(fetchImpl);
         renderDigimon(digimon);
-        setStatus('Loaded ' + digimon.name + ' at ' + now() + '. Nothing is saved on this device.', false);
+        setStatus('Loaded ' + digimon.name + ' at ' + now() + '. Nothing is saved on this device.', false, true);
       } catch (error) {
         const friendly = typeof api.classifiesError === 'function' ? api.classifiesError(error) : null;
         const typed = error && typeof error.originalMessage === 'string' && error.originalMessage.length > 0
           ? String(error.message || '')
           : '';
-        setStatus(friendly || typed || 'The Digimon could not load. Check your connection and try again.', true);
+        setStatus(friendly || typed || 'The Digimon could not load. Check your connection and try again.', true, false);
       } finally {
         setBusy(false);
       }
