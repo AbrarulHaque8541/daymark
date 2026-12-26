@@ -1,0 +1,64 @@
+/* Hogwarts character codex spotlight glance card glass polish (accent #16705f).
+   Reduced-motion safe; dark-mode aware.
+   Text-only card: the HP-API serves portraits from a third-party CDN,
+   so this polish styles text lines only.
+   Complements the shared briefing-card styles in styles.css. */
+
+#hogwarts-card {
+  --hogwarts-accent: #16705f;
+}
+
+#hogwarts-card .hogwarts-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--hogwarts-accent);
+}
+
+#hogwarts-card .hogwarts-house {
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+  color: var(--hogwarts-accent);
+}
+
+#hogwarts-card .hogwarts-species,
+#hogwarts-card .hogwarts-actor,
+#hogwarts-card .hogwarts-patronus,
+#hogwarts-card .hogwarts-wand,
+#hogwarts-card .hogwarts-born {
+  margin: 0 0 0.25rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+#hogwarts-card .hogwarts-dropped {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+#hogwarts-card .hogwarts-source {
+  margin: 0.45rem 0 0;
+  font-size: 0.85rem;
+}
+
+#hogwarts-card .hogwarts-source a {
+  color: var(--hogwarts-accent);
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  #hogwarts-card .hogwarts-title,
+  #hogwarts-card .hogwarts-house,
+  #hogwarts-card .hogwarts-source a {
+    color: #6fc7b3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hogwarts-card .feed-item {
+    transition: none;
+  }
+}
