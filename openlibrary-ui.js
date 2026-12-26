@@ -127,6 +127,9 @@
     }
 
     function setStatus(message, isError) {
+      if (statusEl && statusEl.classList && typeof statusEl.classList.toggle === "function") {
+        statusEl.classList.toggle("is-success", !isError && message.indexOf("Loaded ") === 0);
+      }
       if (!statusEl) return;
       statusEl.textContent = message;
       if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
