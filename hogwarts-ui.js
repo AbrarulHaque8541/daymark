@@ -163,6 +163,11 @@
       const item = doc.createElement('article');
       item.className = 'feed-item hogwarts-item';
 
+      const houseLabel = typeof character.house === 'string' ? character.house : 'house not reported';
+      if (item.setAttribute) {
+        item.setAttribute('aria-label', character.name + ', ' + houseLabel);
+      }
+
       if (typeof character.house === 'string') {
         const houseKey = character.house.toLowerCase();
         if (item.classList && typeof item.classList.add === 'function') {

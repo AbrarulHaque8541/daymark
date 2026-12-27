@@ -181,7 +181,7 @@ test('the card exposes load, clear, status and result controls', () => {
   assert.equal(clear.getAttribute('type'), 'button');
 });
 
-test('onRefresh renders a clean profile with every reported line', async () => {
+test('onRefresh renders a clean profile with every reported line and house aria-label', async () => {
   const doc = makeDoc();
   const api = fakeApi();
   ui.attachHogwartsUi({ document: doc, hogwartsApi: api, now: () => '2026-12-26T00:00:00.000Z' });
@@ -193,6 +193,8 @@ test('onRefresh renders a clean profile with every reported line', async () => {
   assert.equal(title.textContent, 'Harry Potter');
   const house = findChild(result, (node) => node.className === 'hogwarts-house');
   assert.equal(house.textContent, 'House: Gryffindor');
+  const item = findChild(result, (node) => node.className && node.className.indexOf('hogwarts-item') !== -1);
+  assert.equal(item.getAttribute('aria-label'), 'Harry Potter, Gryffindor');
   const species = findChild(result, (node) => node.className === 'hogwarts-species');
   assert.ok(species.textContent.indexOf('Species: human') !== -1);
   assert.ok(species.textContent.indexOf('Ancestry: half-blood') !== -1);
@@ -219,7 +221,7 @@ test('onRefresh never renders an image element (the card is text-only)', async (
   assert.equal(findChild(result, (node) => node.tagName === 'IMG'), null);
 });
 
-test('onRefresh degrades missing optional fields to honest text', async () => {
+test('onRefresh degrades missing optional fields to honest text and aria-label', async () => {
   const doc = makeDoc();
   const api = fakeApi();
   api.character = {
@@ -231,6 +233,8 @@ test('onRefresh degrades missing optional fields to honest text', async () => {
   await ui.attachHogwartsUi({ document: doc, hogwartsApi: api }).onRefresh();
   const result = doc.getElementById('hogwarts-result');
   assert.equal(findChild(result, (node) => node.className === 'hogwarts-house').textContent, 'House not reported by the API');
+  const item = findChild(result, (node) => node.className && node.className.indexOf('hogwarts-item') !== -1);
+  assert.equal(item.getAttribute('aria-label'), 'The Grey Lady, house not reported');
   assert.equal(findChild(result, (node) => node.className === 'hogwarts-species'), null);
   assert.equal(findChild(result, (node) => node.className === 'hogwarts-actor'), null);
   assert.equal(findChild(result, (node) => node.className === 'hogwarts-patronus'), null);

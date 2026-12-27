@@ -1,3 +1,10 @@
+- 2026-12-27T02:45:00Z Cycle A: added screen-reader house announcement to the Hogwarts character result. The character article now carries an aria-label that includes the name and house (or honest "house not reported" fallback) so TalkBack and keyboard users hear the house context without relying on visual color alone. Complements the house-color accents from Cycle B. Accent #16705f unchanged. Reduced-motion safe. Physical device: NOT TESTED.
+
+Work by: Grok 4.7 (Cycle A)
+Model: Grok 4.7
+Tooling: GitHub connector
+Timestamp (UTC): 2026-12-27T02:45:00Z
+
 - 2026-12-27T05:10:00Z Cycle B: added house-color accents to the Hogwarts character codex spotlight card. hogwarts-ui.js now adds a house-specific class (hogwarts-house-gryffindor etc.) when a clean house is present; hogwarts-polish.css supplies softened left-border and title/house colors for the four houses, with dark-mode variants. Accent #16705f remains the fallback. Reduced-motion safe. Completes additional small visual improvement. Physical device: NOT TESTED.
 
 Work by: Grok 4.7 (Cycle B)
