@@ -1,3 +1,10 @@
+- 2026-12-28T04:10:00Z Cycle B: added professional glass polish to the NASA image library spotlight glance card. New nasa-polish.css with accent #16705f glass background, press scale feedback, busy spinner, success flash, result entrance, image styling, high-contrast focus-visible rings. Linked after hogwarts-polish.css in index.html. UI already toggles is-busy/is-success. Reduced-motion and dark-mode safe. Physical device: NOT TESTED.
+
+Work by: Grok 4.7 (Cycle B)
+Model: Grok 4.7
+Tooling: GitHub connector
+Timestamp (UTC): 2026-12-28T04:10:00Z
+
 - 2026-12-27T17:04:45.591Z Vibe: added a keyless NASA image library spotlight glance card to the web prototype (NASA Image and Video Library API, https://images-api.nasa.gov/search?q=nebula&media_type=image, no API key, no account; LIVE PROBE PASS on the pinned endpoint, well-formed search envelope). New nasa-logic.js (DaymarkNasa) + nasa-ui.js (DaymarkNasaUi, card mounts after #rockets-card) + tests/nasa-{logic,ui,contract}.test.js, 2 defer tags right after rockets-ui.js in index.html, 3 REQUIRED lines appended to tests/REQUIRED_NODE_TEST_FILES.txt, snapshot docs/CURRENT_STATUS_20261227T170445Z.md. Feature: single pinned constant endpoint; NO user text input (contract asserts encodeURIComponent ABSENT + only images-api.nasa.gov / images-assets.nasa.gov / images.nasa.gov hosts). Fail-closed: per entry REQUIRED clean bounded archive id + clean bounded title 200; strict charCode-validated calendar-checked YYYY-MM-DDTHH:MM:SSZ stamp (leap years, year 1900..2100), center/description/keywords degrade to null; image links only accepted onto the pinned first-party host https://images-assets.nasa.gov/ with jpg/jpeg/png extensions and no doubled slash; dirty entries DROPPED with honest count, zero survivors refused, scan cap 100, render cap 8, newest-first local sort. 256KB bounded read, no-store/omit/no-referrer/redirect-error/Accept-JSON, 10s abort + clearTimeout finally, busy guard, lazy no-referrer img, nothing saved. Local sandbox harness PASS 33/33 on exact staged bytes. MainActivity untouched; no new permissions/services/storage.
 
 Work by: Vibe
