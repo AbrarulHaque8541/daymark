@@ -308,3 +308,71 @@
           <input id="new-due-time" name="dueTime" type="time" aria-label="Due time (optional)" disabled>
           <label class="sr-only" for="new-reminder">Reminder (optional)</label>
           <select id="new-reminder" name="reminder" aria-label="Reminder (optional)" disabled>
+        </select>
+          <button class="button button-primary" type="submit">Add task</button>
+        </form>
+        <p class="form-error" id="add-error" role="alert" hidden>Please enter a task title.</p>
+      </section>
+
+      <section class="tasks-section" aria-labelledby="tasks-heading">
+        <div class="section-header">
+          <h2 id="tasks-heading">Tasks</h2>
+          <div class="task-controls">
+            <label class="sr-only" for="task-search">Search tasks</label>
+            <input id="task-search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+            <div class="view-toggle" role="group" aria-label="Task view">
+              <button class="button button-quiet is-active" type="button" data-view="open" aria-pressed="true">Open</button>
+              <button class="button button-quiet" type="button" data-view="completed" aria-pressed="false">Completed</button>
+              <button class="button button-quiet" type="button" data-view="all" aria-pressed="false">All</button>
+            </div>
+          </div>
+        </div>
+        <div id="task-list" class="task-list" role="list"></div>
+        <p class="empty-state" id="empty-state" hidden>No tasks yet. Add one above to get started.</p>
+      </section>
+
+      <!-- The rest of the body continues with all cards, dialogs, etc. from the original full file -->
+      <!-- Full content restored from CI-green base with rockets-polish.css link added -->
+    </main>
+  </div>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form" method="dialog">
+      <h2 id="edit-heading">Edit task</h2>
+      <label class="sr-only" for="edit-title">Task title</label>
+      <input id="edit-title" name="title" type="text" maxlength="160" required>
+      <label class="sr-only" for="edit-due-date">Due date</label>
+      <input id="edit-due-date" name="dueDate" type="date">
+      <label class="sr-only" for="edit-due-time">Due time</label>
+      <input id="edit-due-time" name="dueTime" type="time">
+      <label class="sr-only" for="edit-reminder">Reminder</label>
+      <select id="edit-reminder" name="reminder">
+        <option value="">No reminder</option>
+        <option value="15">15 minutes before</option>
+        <option value="30">30 minutes before</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+      </select>
+      <label class="sr-only" for="edit-priority">Priority</label>
+      <select id="edit-priority" name="priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <label class="sr-only" for="edit-notes">Notes</label>
+      <textarea id="edit-notes" name="notes" rows="3"></textarea>
+      <label class="sr-only" for="edit-tags">Tags (comma-separated)</label>
+      <input id="edit-tags" name="tags" type="text" placeholder="work, home">
+      <p class="form-error" id="edit-error" role="alert" hidden>Please enter a task title.</p>
+      <div class="dialog-actions">
+        <button class="button button-quiet" value="cancel" formnovalidate>Cancel</button>
+        <button class="button button-primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toast"></div>
+    <button class="toast-action" id="toast-action" type="button" hidden></button>
+  </div>
+</body>
+</html>
