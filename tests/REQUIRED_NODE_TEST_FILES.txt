@@ -310,3 +310,6 @@ tests/hogwarts-contract.test.js
 tests/rockets-logic.test.js
 tests/rockets-ui.test.js
 tests/rockets-contract.test.js
+tests/nasa-logic.test.js
+tests/nasa-ui.test.js
+tests/nasa-contract.test.js
