@@ -307,3 +307,6 @@ tests/digimon-contract.test.js
 tests/hogwarts-logic.test.js
 tests/hogwarts-ui.test.js
 tests/hogwarts-contract.test.js
+tests/rockets-logic.test.js
+tests/rockets-ui.test.js
+tests/rockets-contract.test.js
