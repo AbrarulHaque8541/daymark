@@ -259,12 +259,12 @@
     let response = null;
     let timer = null;
     try {
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
       const options = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
         redirect: 'error', headers: { 'Accept': 'application/json' } };
       if (controller) {
         options.signal = controller.signal;
-        timer = setTimeout(function () { controller.abort(); }, api.defaultTimeoutMs);
+        timer = root.setTimeout(function () { controller.abort(); }, api.defaultTimeoutMs);
       }
       response = await fetch(url, options);
       if (!response || typeof response !== 'object') {
@@ -299,7 +299,7 @@
       typed.originalMessage = error && error.message ? String(error.message) : '';
       throw typed;
     } finally {
-      if (timer !== null) clearTimeout(timer);
+      if (timer !== null) root.clearTimeout(timer);
       if (response && response.body && typeof response.body.cancel === 'function') {
         try {
           const cancellation = response.body.cancel();
