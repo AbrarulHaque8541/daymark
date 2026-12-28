@@ -16,24 +16,18 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 20
+          node-version: 22
       - name: Install pinned root Node test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run npm test and capture failure context
+      - name: Run the marine diagnostic
         run: |
           set +e
-          npm test > /tmp/out.txt 2>&1
-          echo "npm_test_exit=$?" >> /tmp/out.txt
-          grep -n -B 5 -A 40 "^not ok" /tmp/out.txt > /tmp/failctx.txt || true
-          grep -n "^# fail" /tmp/out.txt >> /tmp/failctx.txt || true
-          tail -n 20 /tmp/out.txt >> /tmp/failctx.txt
-          cp /tmp/failctx.txt /tmp/tail.txt
+          mkdir -p debug-capture
+          node diag/debug-marine-diag.js >> debug-capture/marine-diag.txt 2>&1 || true
       - name: Commit the capture to the branch
         run: |
           git config user.name "Marine Debug Bot"
           git config user.email "noreply@users.noreply.github.com"
-          mkdir -p debug-capture
-          cp /tmp/tail.txt debug-capture/marine-npm-test-tail.txt
-          git add debug-capture/marine-npm-test-tail.txt
-          git commit -m "chore(debug): capture npm test failure context for the marine branch"
+          git add debug-capture/marine-diag.txt
+          git commit -m "chore(debug): capture the marine diagnostic output"
           git push origin HEAD:feat/marine-wave-forecast-card
