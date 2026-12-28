@@ -7,8 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  issues: write
+  contents: write
 
 jobs:
   debug:
@@ -24,17 +23,14 @@ jobs:
         run: |
           set +e
           npm test > /tmp/out.txt 2>&1
-          echo "exit=$?" >> /tmp/out.txt
-          tail -n 120 /tmp/out.txt > /tmp/tail.txt
-          grep -E "^(not ok|# fail|# pass)" /tmp/out.txt | tail -n 40 > /tmp/extract.txt || true
-      - name: Post the failing output to the meta issue
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          echo "npm_test_exit=$?" >> /tmp/out.txt
+          tail -n 150 /tmp/out.txt > /tmp/tail.txt
+      - name: Commit the capture to the branch
         run: |
-          BODY=$(cat /tmp/tail.txt)
-          jq -n --arg body "$BODY" '{body: $body}' > /tmp/payload.json
-          curl -s -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/AbrarulHaque8541/daymark/issues/348/comments \
-            -d @/tmp/payload.json | head -c 400
+          git config user.name "Marine Debug Bot"
+          git config user.email "noreply@users.noreply.github.com"
+          mkdir -p debug-capture
+          cp /tmp/tail.txt debug-capture/marine-npm-test-tail.txt
+          git add debug-capture/marine-npm-test-tail.txt
+          git commit -m "chore(debug): capture npm test tail for the marine branch"
+          git push origin HEAD:feat/marine-wave-forecast-card
