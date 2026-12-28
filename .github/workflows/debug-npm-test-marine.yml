@@ -19,12 +19,15 @@ jobs:
           node-version: 20
       - name: Install pinned root Node test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
-      - name: Run npm test and capture the tail
+      - name: Run npm test and capture failure context
         run: |
           set +e
           npm test > /tmp/out.txt 2>&1
           echo "npm_test_exit=$?" >> /tmp/out.txt
-          tail -n 150 /tmp/out.txt > /tmp/tail.txt
+          grep -n -B 5 -A 40 "^not ok" /tmp/out.txt > /tmp/failctx.txt || true
+          grep -n "^# fail" /tmp/out.txt >> /tmp/failctx.txt || true
+          tail -n 20 /tmp/out.txt >> /tmp/failctx.txt
+          cp /tmp/failctx.txt /tmp/tail.txt
       - name: Commit the capture to the branch
         run: |
           git config user.name "Marine Debug Bot"
@@ -32,5 +35,5 @@ jobs:
           mkdir -p debug-capture
           cp /tmp/tail.txt debug-capture/marine-npm-test-tail.txt
           git add debug-capture/marine-npm-test-tail.txt
-          git commit -m "chore(debug): capture npm test tail for the marine branch"
+          git commit -m "chore(debug): capture npm test failure context for the marine branch"
           git push origin HEAD:feat/marine-wave-forecast-card
