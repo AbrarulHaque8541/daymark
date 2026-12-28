@@ -1,11 +1,11 @@
 11312-ok 2261 - fetchesForecast surfaces friendly HTTP failures
 11313-  ---
-11314-  duration_ms: 0.294448
+11314-  duration_ms: 0.166621
 11315-  ...
 11316-# Subtest: fetchesForecast arms an abort signal and maps timeouts
 11317:not ok 2262 - fetchesForecast arms an abort signal and maps timeouts
 11318-  ---
-11319-  duration_ms: 1.242281
+11319-  duration_ms: 0.736577
 11320-  location: '/home/runner/work/daymark/daymark/tests/marine-logic.test.js:219:1'
 11321-  failureType: 'testCodeFailure'
 11322-  error: |-
@@ -24,22 +24,22 @@
 11335-# Subtest: ensureCard mounts the marine card after the nasa anchor
 11336-ok 2263 - ensureCard mounts the marine card after the nasa anchor
 11337-  ---
-11338-  duration_ms: 1.910775
+11338-  duration_ms: 1.020274
 11339-  ...
 11340-# Subtest: ensureCard reuses an existing card instead of duplicating it
 11341-ok 2264 - ensureCard reuses an existing card instead of duplicating it
 11342-  ---
-11343-  duration_ms: 0.3277
+11343-  duration_ms: 0.182274
 11344-  ...
 11345-# Subtest: the spot select is populated from the pinned whitelist only
 11346-ok 2265 - the spot select is populated from the pinned whitelist only
 11347-  ---
-11348-  duration_ms: 0.951871
+11348-  duration_ms: 0.743627
 11349-  ...
 11350-# Subtest: attachMarineUi renders a clean forecast with honest details
 11351-ok 2266 - attachMarineUi renders a clean forecast with honest details
 11352-  ---
-11353-  duration_ms: 1.038442
+11353-  duration_ms: 0.587012
 11354-  ...
 11355-# Subtest: attachMarineUi degrades missing direction and period honestly
 11356-ok 2267 - attachMarineUi degrades missing direction and period honestly
@@ -48,12 +48,12 @@
 # Subtest: save fails closed when the document body cannot host a download link
 ok 4331 - save fails closed when the document body cannot host a download link
   ---
-  duration_ms: 1.021122
+  duration_ms: 0.540369
   ...
 # Subtest: save reports a download failure and revokes the object URL
 ok 4332 - save reports a download failure and revokes the object URL
   ---
-  duration_ms: 1.45166
+  duration_ms: 0.967386
   ...
 1..4332
 # tests 4332
@@ -63,5 +63,5 @@ ok 4332 - save reports a download failure and revokes the object URL
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 45430.370551
+# duration_ms 38835.927263
 npm_test_exit=1
