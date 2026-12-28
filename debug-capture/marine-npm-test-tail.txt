@@ -1,142 +1,59 @@
-# Subtest: a failed refresh does not claim the refresh time was saved
-ok 4305 - a failed refresh does not claim the refresh time was saved
-  ---
-  duration_ms: 0.95256
-  ...
-# Subtest: add appends the picked zone, renders it, and persists the list
-ok 4306 - add appends the picked zone, renders it, and persists the list
-  ---
-  duration_ms: 1.258188
-  ...
-# Subtest: adding a zone that is already on the card is rejected honestly
-ok 4307 - adding a zone that is already on the card is rejected honestly
-  ---
-  duration_ms: 0.650526
-  ...
-# Subtest: the card caps how many zones it keeps
-ok 4308 - the card caps how many zones it keeps
-  ---
-  duration_ms: 3.42433
-  ...
-# Subtest: the last zone cannot be removed
-ok 4309 - the last zone cannot be removed
-  ---
-  duration_ms: 0.849164
-  ...
-# Subtest: remove drops a zone, persists the list, and rerenders
-ok 4310 - remove drops a zone, persists the list, and rerenders
-  ---
-  duration_ms: 1.484639
-  ...
-# Subtest: the per-row remove button is wired
-ok 4311 - the per-row remove button is wired
-  ---
-  duration_ms: 1.967533
-  ...
-# Subtest: refresh recomputes every clock from the current time
-ok 4312 - refresh recomputes every clock from the current time
-  ---
-  duration_ms: 1.51273
-  ...
-# Subtest: clear removes the saved list and resets to the default zone
-ok 4313 - clear removes the saved list and resets to the default zone
-  ---
-  duration_ms: 0.984218
-  ...
-# Subtest: form submission is prevented and adds the picked zone
-ok 4314 - form submission is prevented and adds the picked zone
-  ---
-  duration_ms: 1.549065
-  ...
-# Subtest: the add button click listener is registered
-ok 4315 - the add button click listener is registered
-  ---
-  duration_ms: 1.25249
-  ...
-# Subtest: a missing zones module is reported instead of crashing
-ok 4316 - a missing zones module is reported instead of crashing
-  ---
-  duration_ms: 0.154241
-  ...
-# Subtest: the module exposes its API and stays inert under Node
-ok 4317 - the module exposes its API and stays inert under Node
-  ---
-  duration_ms: 0.094633
-  ...
-# Subtest: copy overlap writes a multi-line summary to an injected clipboard and reports status
-ok 4318 - copy overlap writes a multi-line summary to an injected clipboard and reports status
-  ---
-  duration_ms: 1.139871
-  ...
-# Subtest: copy reports nothing when the zones module is missing
-ok 4319 - copy reports nothing when the zones module is missing
-  ---
-  duration_ms: 0.172339
-  ...
-# Subtest: share overlap calls navigator.share with the summary and reports status
-ok 4320 - share overlap calls navigator.share with the summary and reports status
-  ---
-  duration_ms: 0.989395
-  ...
-# Subtest: native share rejection reports failure and clears busy state
-ok 4321 - native share rejection reports failure and clears busy state
-  ---
-  duration_ms: 1.386461
-  ...
-# Subtest: native share synchronous throw reports failure and clears busy state
-ok 4322 - native share synchronous throw reports failure and clears busy state
-  ---
-  duration_ms: 0.880261
-  ...
-# Subtest: share falls back to clipboard when native sharing is unavailable
-ok 4323 - share falls back to clipboard when native sharing is unavailable
-  ---
-  duration_ms: 0.901083
-  ...
-# Subtest: share reports clipboard failure when native sharing is unavailable and copy rejects
-ok 4324 - share reports clipboard failure when native sharing is unavailable and copy rejects
-  ---
-  duration_ms: 0.898348
-  ...
-# Subtest: share reports clipboard failure when writeText throws synchronously
-ok 4325 - share reports clipboard failure when writeText throws synchronously
-  ---
-  duration_ms: 0.87249
-  ...
-# Subtest: share reports unavailable when neither native sharing nor clipboard is present
-ok 4326 - share reports unavailable when neither native sharing nor clipboard is present
-  ---
-  duration_ms: 0.922425
-  ...
-# Subtest: share reports nothing when the zones module is missing
-ok 4327 - share reports nothing when the zones module is missing
-  ---
-  duration_ms: 0.15331
-  ...
-# Subtest: save overlap downloads the offline summary, cleans up, and clears busy state
-ok 4328 - save overlap downloads the offline summary, cleans up, and clears busy state
-  ---
-  duration_ms: 1.222705
-  ...
-# Subtest: save reports nothing when the zones module is missing
-ok 4329 - save reports nothing when the zones module is missing
-  ---
-  duration_ms: 0.149564
-  ...
-# Subtest: save fails closed when Blob and object-URL support is unavailable
-ok 4330 - save fails closed when Blob and object-URL support is unavailable
-  ---
-  duration_ms: 0.870577
-  ...
+11312-ok 2261 - fetchesForecast surfaces friendly HTTP failures
+11313-  ---
+11314-  duration_ms: 0.294448
+11315-  ...
+11316-# Subtest: fetchesForecast arms an abort signal and maps timeouts
+11317:not ok 2262 - fetchesForecast arms an abort signal and maps timeouts
+11318-  ---
+11319-  duration_ms: 1.242281
+11320-  location: '/home/runner/work/daymark/daymark/tests/marine-logic.test.js:219:1'
+11321-  failureType: 'testCodeFailure'
+11322-  error: |-
+11323-    The validation function is expected to return "true". Received false
+11324-    
+11325-    Caught error:
+11326-    
+11327-    Error: The request timed out. Check your connection and try again.
+11328-  code: 'ERR_ASSERTION'
+11329-  name: 'AssertionError'
+11330-  stack: |-
+11331-    async TestContext.<anonymous> (/home/runner/work/daymark/daymark/tests/marine-logic.test.js:226:3)
+11332-    async Test.run (node:internal/test_runner/test:797:9)
+11333-    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+11334-  ...
+11335-# Subtest: ensureCard mounts the marine card after the nasa anchor
+11336-ok 2263 - ensureCard mounts the marine card after the nasa anchor
+11337-  ---
+11338-  duration_ms: 1.910775
+11339-  ...
+11340-# Subtest: ensureCard reuses an existing card instead of duplicating it
+11341-ok 2264 - ensureCard reuses an existing card instead of duplicating it
+11342-  ---
+11343-  duration_ms: 0.3277
+11344-  ...
+11345-# Subtest: the spot select is populated from the pinned whitelist only
+11346-ok 2265 - the spot select is populated from the pinned whitelist only
+11347-  ---
+11348-  duration_ms: 0.951871
+11349-  ...
+11350-# Subtest: attachMarineUi renders a clean forecast with honest details
+11351-ok 2266 - attachMarineUi renders a clean forecast with honest details
+11352-  ---
+11353-  duration_ms: 1.038442
+11354-  ...
+11355-# Subtest: attachMarineUi degrades missing direction and period honestly
+11356-ok 2267 - attachMarineUi degrades missing direction and period honestly
+11357-  ---
+21689:# fail 1
 # Subtest: save fails closed when the document body cannot host a download link
 ok 4331 - save fails closed when the document body cannot host a download link
   ---
-  duration_ms: 0.964567
+  duration_ms: 1.021122
   ...
 # Subtest: save reports a download failure and revokes the object URL
 ok 4332 - save reports a download failure and revokes the object URL
   ---
-  duration_ms: 1.37906
+  duration_ms: 1.45166
   ...
 1..4332
 # tests 4332
@@ -146,5 +63,5 @@ ok 4332 - save reports a download failure and revokes the object URL
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 47901.753743
+# duration_ms 45430.370551
 npm_test_exit=1
