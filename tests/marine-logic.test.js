@@ -219,7 +219,7 @@ test('fetchesForecast surfaces friendly HTTP failures', async () => {
 test('fetchesForecast arms an abort signal and maps timeouts', async () => {
   let signalSeen = false;
   const fetchImpl = async (url, options) => {
-    signalSeen = Boolean(options.signal && typeof options.signal.abort === 'function');
+    signalSeen = Boolean(options.signal && typeof options.signal.throwIfAborted === 'function');
     const error = new Error('The marine request timed out.');
     throw error;
   };
