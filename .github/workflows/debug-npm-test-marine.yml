@@ -1,0 +1,42 @@
+name: Debug npm test (marine)
+
+on:
+  push:
+    branches:
+      - feat/marine-wave-forecast-card
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c2454e4d6a048ff273f7fcc4a7b6c09-placeholder
+        if: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned root Node test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev
+      - name: Run npm test and capture the tail
+        run: |
+          set +e
+          npm test > /tmp/out.txt 2>&1
+          echo "exit=$?" >> /tmp/out.txt
+          tail -n 120 /tmp/out.txt > /tmp/tail.txt
+          grep -E "^(not ok|# fail|# pass)" /tmp/out.txt | tail -n 40 > /tmp/extract.txt || true
+      - name: Post the failing output to the meta issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY=$(cat /tmp/tail.txt)
+          jq -n --arg body "$BODY" '{body: $body}' > /tmp/payload.json
+          curl -s -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/AbrarulHaque8541/daymark/issues/348/comments \
+            -d @/tmp/payload.json | head -c 400
