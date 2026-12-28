@@ -15,8 +15,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - uses: actions/setup-node@a0853c2454e4d6a048ff273f7fcc4a7b6c09-placeholder
-        if: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
