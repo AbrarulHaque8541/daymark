@@ -313,3 +313,6 @@ tests/rockets-contract.test.js
 tests/nasa-logic.test.js
 tests/nasa-ui.test.js
 tests/nasa-contract.test.js
+tests/marine-logic.test.js
+tests/marine-ui.test.js
+tests/marine-contract.test.js
