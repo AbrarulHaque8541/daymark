@@ -228,6 +228,9 @@
         renderEntries(parsed.entries, parsed.dropped);
         setStatus('Loaded ' + parsed.entries.length + (parsed.entries.length === 1 ? ' image' : ' images')
           + ' at ' + now() + '. Nothing is saved on this device.', false, true);
+        if (statusEl && typeof statusEl.focus === 'function') {
+          statusEl.focus();
+        }
       } catch (error) {
         const friendly = typeof api.classifiesError === 'function' ? api.classifiesError(error) : null;
         const typed = error && typeof error.originalMessage === 'string' && error.originalMessage.length > 0
