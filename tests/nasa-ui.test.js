@@ -27,6 +27,7 @@ function makeNode(tag, doc) {
     listeners: {},
     href: '',
     disabled: false,
+    focused: false,
     classList: {
       _set: new Set(),
       add(c) { this._set.add(c); node.className = Array.from(this._set).join(' '); },
@@ -50,7 +51,8 @@ function makeNode(tag, doc) {
       const list = node.listeners[kind] || [];
       const at = list.indexOf(fn);
       if (at !== -1) list.splice(at, 1);
-    }
+    },
+    focus() { node.focused = true; }
   };
   Object.defineProperty(node, 'textContent', {
     get() {
@@ -171,6 +173,7 @@ test('onRefresh renders newest-first entries with a validated image and honest d
   assert.equal(calls[0].url, nasa.endpoint);
   assert.ok(status.textContent.indexOf('Loaded 2 images') !== -1, 'an honest loaded line: ' + status.textContent);
   assert.ok(status.textContent.indexOf('Nothing is saved') !== -1);
+  assert.equal(status.focused, true, 'status receives focus after a successful load');
   const items = result.children.filter((n) => n.tagName === 'article');
   assert.equal(items.length, 2);
   assert.ok(items[0].textContent.indexOf('Eagle Nebula in Infrared') !== -1, 'newest first');
