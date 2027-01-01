@@ -1,0 +1,20 @@
+{
+  "name": "Daymark — personal tasks",
+  "short_name": "Daymark",
+  "description": "A calm, local-first personal task manager with liquid-smooth interactions.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef3f8",
+  "theme_color": "#0e9f7e",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

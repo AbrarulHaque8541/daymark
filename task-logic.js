@@ -126,9 +126,11 @@
       || a.createdAt.localeCompare(b.createdAt);
   }
 
-  function getFilteredTasks(tasks, filter, query, today) {
+  function getFilteredTasks(tasks, filter, query, today, tag) {
     const normalizedQuery = String(query || '').trim().toLowerCase();
+    const normalizedTag = typeof tag === 'string' && tag ? tag : null;
     return tasks.filter((task) => {
+      if (normalizedTag && !(Array.isArray(task.tags) && task.tags.includes(normalizedTag))) return false;
       if (filter === 'completed' && !task.completed) return false;
       if (filter === 'today' && task.dueDate !== today) return false;
       if (filter === 'upcoming' && !(task.dueDate !== null && task.dueDate > today)) return false;
@@ -138,6 +140,48 @@
       return task.title.toLowerCase().includes(normalizedQuery) || notes.includes(normalizedQuery)
         || tags.includes(normalizedQuery);
     }).slice().sort(compareTasks);
+  }
+
+  function summarize(tasks, today) {
+    let open = 0;
+    let dueToday = 0;
+    let overdue = 0;
+    let completed = 0;
+    for (const task of tasks) {
+      if (task.completed) {
+        completed += 1;
+        continue;
+      }
+      open += 1;
+      if (task.dueDate === today) dueToday += 1;
+      else if (task.dueDate !== null && task.dueDate < today) overdue += 1;
+    }
+    const total = tasks.length;
+    return {
+      total,
+      open,
+      dueToday,
+      overdue,
+      completed,
+      percent: total === 0 ? 0 : Math.round((completed / total) * 100)
+    };
+  }
+
+  function tagCounts(tasks) {
+    const counts = new Map();
+    for (const task of tasks) {
+      if (!Array.isArray(task.tags)) continue;
+      for (const tag of task.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  }
+
+  function subtaskProgress(subtasks) {
+    if (!Array.isArray(subtasks) || subtasks.length === 0) return { total: 0, done: 0, percent: 0 };
+    const done = subtasks.filter((subtask) => Boolean(subtask && subtask.done)).length;
+    return { total: subtasks.length, done, percent: Math.round((done / subtasks.length) * 100) };
   }
 
   function suggestionReason(task, today, formatDate) {
@@ -174,6 +218,9 @@
     isValidTask,
     validateStoredTasks,
     getFilteredTasks,
+    summarize,
+    tagCounts,
+    subtaskProgress,
     getSuggestions,
     MAX_NOTES_CHARS,
     MAX_SUBTASKS,

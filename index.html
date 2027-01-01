@@ -2,105 +2,140 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2f5f7">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1216">
-  <meta name="description" content="A calm, local-first personal task manager prototype.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3f8">
+  <meta name="description" content="Daymark — a calm, local-first personal task manager with liquid-smooth interactions.">
   <title>Daymark — personal tasks</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2316705f'/%3E%3Crect x='5' y='9' width='3' height='10' rx='1' fill='%23f7f8f5'/%3E%3Crect x='10.5' y='5' width='3' height='14' rx='1' fill='%23f7f8f5'/%3E%3Crect x='16' y='11' width='3' height='8' rx='1' fill='%23f7f8f5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314b8a6'/%3E%3Cstop offset='1' stop-color='%236d5cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='7' fill='url(%23g)'/%3E%3Crect x='5' y='9' width='3' height='10' rx='1.5' fill='white'/%3E%3Crect x='10.5' y='5' width='3' height='14' rx='1.5' fill='white'/%3E%3Crect x='16' y='11' width='3' height='8' rx='1.5' fill='white'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <script src="task-logic.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="rail" aria-label="Application identity">
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora-blob blob-1"></span>
+    <span class="aurora-blob blob-2"></span>
+    <span class="aurora-blob blob-3"></span>
+    <span class="aurora-blob blob-4"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
       <a class="brand" href="#main" aria-label="Daymark home">
-        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="brand-name">daymark</span>
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-text">daymark</span>
       </a>
-      <div class="rail-bottom">
-        <span class="rail-avatar" aria-label="Personal workspace">A</span>
-        <span class="rail-label">PERSONAL SPACE</span>
+      <div class="topbar-actions">
+        <button class="pill-button" id="theme-toggle" type="button" aria-label="Change color theme" title="Change theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M5 12H3m18 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+          <span id="theme-label">Auto</span>
+        </button>
+        <span class="local-badge" id="storage-status" role="status" aria-live="polite">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 4.5 4.7v4.7c0 3.4 2.3 6.5 5.5 8.1 3.2-1.6 5.5-4.7 5.5-8.1V4.7L10 2.5Z"/><path d="m7.6 9.9 1.6 1.6 3.3-3.4"/></svg>
+          <span>Checking storage…</span>
+        </span>
       </div>
-    </aside>
+    </header>
 
-    <main id="main" class="main-content">
-      <header class="topbar">
-        <div class="workspace-label"><span class="status-dot" aria-hidden="true"></span> Personal workspace</div>
-        <div class="topbar-right">
-          <span class="local-badge" id="storage-status" role="status" aria-live="polite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 4.5 4.7v4.7c0 3.4 2.3 6.5 5.5 8.1 3.2-1.6 5.5-4.7 5.5-8.1V4.7L10 2.5Z"/><path d="m7.6 9.9 1.6 1.6 3.3-3.4"/></svg><span>Checking browser storage…</span></span>
-        </div>
-      </header>
-
-      <section class="page-heading" aria-labelledby="page-title">
-        <div>
+    <main id="main">
+      <section class="hero card" aria-labelledby="page-title">
+        <div class="hero-copy">
           <p class="eyebrow" id="today-label">YOUR DAY, AT A GLANCE</p>
           <h1 id="page-title">A little more <em>in focus.</em></h1>
-          <p class="page-subtitle">Make space for what matters. One step at a time.</p>
+          <p class="hero-sub">Liquid-smooth and local-first. Make space for what matters, one step at a time.</p>
+          <div class="hero-chips">
+            <span class="chip"><b id="open-count">0</b> open</span>
+            <span class="chip chip-today"><b id="due-today-count">0</b> due today</span>
+            <span class="chip chip-overdue"><b id="overdue-count">0</b> overdue</span>
+          </div>
         </div>
-        <div class="heading-stat" aria-live="polite">
-          <span class="stat-number" id="open-count">0</span>
-          <span class="stat-label">open tasks</span>
+        <div class="hero-ring" role="img" aria-label="Completion progress">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+            <circle class="ring-value" id="progress-ring" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-label"><span id="progress-percent">0%</span><small>done</small></div>
         </div>
       </section>
 
       <section class="composer card" aria-labelledby="add-heading">
-        <div class="composer-intro">
-          <span class="plus-mark" aria-hidden="true">+</span>
-          <div><h2 id="add-heading">Add a task</h2><p>Get it out of your head and onto your list.</p></div>
-        </div>
+        <h2 class="sr-only" id="add-heading">Add a task</h2>
         <form id="add-form" class="add-form" novalidate>
-          <label class="sr-only" for="new-title">Task title</label>
-          <input id="new-title" name="title" type="text" maxlength="160" placeholder="What needs your attention?" autocomplete="off" aria-describedby="add-error" required>
-          <label class="sr-only" for="new-due-date">Due date (optional)</label>
-          <input id="new-due-date" name="dueDate" type="date" aria-label="Due date (optional)">
-          <label class="sr-only" for="new-priority">Priority</label>
-          <select id="new-priority" name="priority" aria-label="Priority">
-            <option value="medium">Medium priority</option>
-            <option value="high">High priority</option>
-            <option value="low">Low priority</option>
-          </select>
-          <button class="button button-primary add-button" type="submit"><span aria-hidden="true">+</span> Add task</button>
+          <div class="composer-main">
+            <label class="sr-only" for="new-title">Task title</label>
+            <input id="new-title" name="title" type="text" maxlength="160" placeholder="What needs your attention?" autocomplete="off" aria-describedby="add-error" required>
+            <button class="button button-primary add-button" type="submit"><span aria-hidden="true">+</span> Add task</button>
+          </div>
+          <div class="composer-details">
+            <label class="field"><span class="field-caption">Due date</span><input id="new-due-date" name="dueDate" type="date" aria-label="Due date (optional)"></label>
+            <label class="field"><span class="field-caption">Time</span><input id="new-due-time" name="dueTime" type="time" aria-label="Due time (optional)"></label>
+            <label class="field"><span class="field-caption">Priority</span><select id="new-priority" name="priority" aria-label="Priority">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select></label>
+            <label class="field field-grow"><span class="field-caption">Tags</span><input id="new-tags" name="tags" type="text" maxlength="120" placeholder="e.g. work, home" autocomplete="off" aria-label="Tags, comma separated"></label>
+          </div>
         </form>
         <p class="form-error" id="add-error" role="alert" hidden>Please enter a task title.</p>
       </section>
 
-      <div class="content-grid">
-        <section class="tasks-panel" aria-labelledby="tasks-heading">
-          <div class="section-heading">
-            <div><p class="eyebrow">YOUR LIST</p><h2 id="tasks-heading">Tasks</h2></div>
+      <section class="board">
+        <div class="board-main">
+          <div class="section-head">
+            <div><p class="eyebrow">YOUR LIST</p><h2>Tasks</h2></div>
             <span class="task-total" id="visible-count">0 tasks</span>
           </div>
+
           <nav class="filters" aria-label="Filter tasks">
             <button type="button" class="filter-button is-active" data-filter="all" aria-pressed="true">All <span id="count-all">0</span></button>
             <button type="button" class="filter-button" data-filter="today" aria-pressed="false">Today <span id="count-today">0</span></button>
             <button type="button" class="filter-button" data-filter="upcoming" aria-pressed="false">Upcoming <span id="count-upcoming">0</span></button>
             <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">Completed <span id="count-completed">0</span></button>
           </nav>
+
+          <div class="tag-filter" id="tag-filter" aria-label="Filter by tag"></div>
+
           <div class="task-tools">
-            <label class="sr-only" for="task-search">Search tasks by title</label>
+            <label class="sr-only" for="task-search">Search tasks by title, notes, or tags</label>
+            <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
             <input id="task-search" type="search" placeholder="Search your tasks…" autocomplete="off" aria-describedby="visible-count">
             <button class="clear-search" id="clear-search" type="button" aria-label="Clear task search">Clear</button>
           </div>
+
           <div class="task-list" id="task-list" aria-live="polite" aria-relevant="additions removals text"></div>
+
           <div class="empty-state" id="empty-state" hidden>
             <div class="empty-illustration" aria-hidden="true"><span class="empty-sun"></span><span class="empty-line line-one"></span><span class="empty-line line-two"></span><span class="empty-check">✓</span></div>
             <h3 id="empty-title">A clear start</h3>
             <p id="empty-copy">Add your first task above. Small steps count.</p>
             <button class="button button-quiet empty-clear-search" id="empty-clear-search" type="button" hidden>Clear search</button>
           </div>
-          <p class="storage-note"><span class="storage-dot" aria-hidden="true"></span> This prototype stores tasks only in this browser — no account or cross-device sync.</p>
-        </section>
 
-        <aside class="suggestion-card" aria-labelledby="suggestion-title">
-          <div class="suggestion-topline"><span class="sparkle" aria-hidden="true">✳</span><span class="demo-label">DEMO SUGGESTION</span></div>
-          <h2 id="suggestion-title">A good place to begin</h2>
-          <p class="suggestion-description">A simple local rule brings your next priorities into view.</p>
-          <div class="suggestion-list" id="suggestion-list" aria-live="polite"></div>
-          <div class="suggestion-footnote"><span aria-hidden="true">i</span><p>Demo suggestions use due date and priority rules only. No AI service is connected.</p></div>
+          <p class="storage-note"><span class="storage-dot" aria-hidden="true"></span> Tasks are stored only in this browser — no account and no cross-device sync.</p>
+        </div>
+
+        <aside class="aside">
+          <div class="suggestion-card card" aria-labelledby="suggestion-title">
+            <div class="suggestion-topline"><span class="sparkle" aria-hidden="true">✳</span><span class="demo-label">LOCAL RULES</span></div>
+            <h2 id="suggestion-title">A good place to begin</h2>
+            <p class="suggestion-description">A simple local rule brings your next priorities into view.</p>
+            <div class="suggestion-list" id="suggestion-list" aria-live="polite"></div>
+            <div class="suggestion-footnote"><span aria-hidden="true">i</span><p>Suggestions use due date and priority rules only. No AI service is connected.</p></div>
+          </div>
+          <div class="shortcut-card card">
+            <p class="eyebrow">SHORTCUTS</p>
+            <ul class="shortcut-list">
+              <li><kbd>N</kbd><span>New task</span></li>
+              <li><kbd>/</kbd><span>Search</span></li>
+              <li><kbd>Esc</kbd><span>Clear / close</span></li>
+            </ul>
+          </div>
         </aside>
-      </div>
+      </section>
+
       <footer class="page-footer"><span>DAYMARK <span aria-hidden="true">·</span> PERSONAL TASKS</span><span>Made for a calmer kind of productive.</span></footer>
     </main>
   </div>
@@ -113,12 +148,17 @@
       <input id="edit-title" name="title" type="text" maxlength="160" aria-describedby="edit-error" required>
       <div class="dialog-fields">
         <div><label class="field-label" for="edit-due-date">Due date <span>(optional)</span></label><input id="edit-due-date" name="dueDate" type="date"></div>
+        <div><label class="field-label" for="edit-due-time">Time <span>(optional)</span></label><input id="edit-due-time" name="dueTime" type="time"></div>
         <div><label class="field-label" for="edit-priority">Priority</label><select id="edit-priority" name="priority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+        <div><label class="field-label" for="edit-tags">Tags</label><input id="edit-tags" name="tags" type="text" maxlength="120" placeholder="work, home"></div>
       </div>
+      <label class="field-label" for="edit-notes">Notes <span>(optional)</span></label>
+      <textarea id="edit-notes" name="notes" rows="3" maxlength="4000" placeholder="Anything worth remembering?"></textarea>
       <p class="form-error" id="edit-error" role="alert" hidden>Please enter a task title.</p>
       <div class="dialog-actions"><button class="button button-quiet cancel-edit" type="button">Cancel</button><button class="button button-primary" type="submit">Save changes</button></div>
     </form>
   </dialog>
+
   <div class="toast-stack" id="toast-stack">
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <button class="toast-action" id="toast-action" type="button" hidden>Undo</button>
