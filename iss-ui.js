@@ -56,6 +56,7 @@
       statusLine.setAttribute('role', 'status');
       statusLine.setAttribute('aria-live', 'polite');
       statusLine.setAttribute('aria-atomic', 'true');
+      statusLine.setAttribute('tabindex', '-1');
     }
     aside.appendChild(statusLine);
     const result = doc.createElement('div');
@@ -117,7 +118,14 @@
     const resultEl = element('iss-result');
     const clearEl = element('iss-clear');
     let busy = false;
-    function status(message) { if (statusEl) statusEl.textContent = message; }
+    function status(message, isSuccess) {
+      if (statusEl) {
+        statusEl.textContent = message;
+        if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
+          statusEl.classList.toggle('is-success', isSuccess === true);
+        }
+      }
+    }
     function setBusy(isBusy) {
       busy = isBusy;
       if (buttonEl) {
@@ -135,6 +143,12 @@
     function render(position) {
       if (!resultEl || !position) return;
       while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
+      resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.remove === 'function') {
+        resultEl.classList.remove('is-empty');
+      }
+      const line = doc.createElement('p');
+      line.className = 'feed-list-item';
       const parts = [];
       parts.push(truncatedName(position.name) || 'ISS');
       parts.push('Latitude ' + position.latitudeLabel);
@@ -146,10 +160,10 @@
         parts.push('Feed epoch second ' + position.timestamp);
       }
       parts.push('Checked ' + position.fetchedAt.slice(0, 16).replace('T', ' ') + ' UTC');
-      resultEl.appendChild(doc.createTextNode(parts.join(' · ')));
+      line.appendChild(doc.createTextNode(parts.join(' · ')));
       const mapUrl = truncatedMapUrl(position);
       if (mapUrl) {
-        resultEl.appendChild(doc.createTextNode(' · '));
+        line.appendChild(doc.createTextNode(' · '));
         const link = doc.createElement('a');
         link.href = mapUrl;
         link.textContent = 'Open map';
@@ -158,8 +172,9 @@
           link.setAttribute('rel', 'noopener noreferrer');
           link.setAttribute('aria-label', 'Open the ISS position on an OpenStreetMap map in a new tab');
         }
-        resultEl.appendChild(link);
+        line.appendChild(link);
       }
+      if (resultEl.appendChild) resultEl.appendChild(line);
     }
     async function onCheck() {
       if (busy) return;
@@ -176,22 +191,16 @@
         const position = await logicApi.fetchIss(fetchImpl, { now: now });
         render(position);
         status('Updated · ' + position.fetchedAt.slice(0, 16).replace('T', ' ')
-          + ' UTC · not saved on this device · check again for a fresh fix');
-        if (statusEl && statusEl.classList && typeof statusEl.classList.add === 'function'
-          && typeof setTimeout === 'function') {
-          statusEl.classList.add('is-success');
-          if (typeof statusEl.setAttribute === 'function') statusEl.setAttribute('title', 'ISS position updated');
-          setTimeout(() => {
-            if (statusEl.classList) statusEl.classList.remove('is-success');
-            if (typeof statusEl.removeAttribute === 'function') statusEl.removeAttribute('title');
-          }, 1400);
+          + ' UTC · not saved on this device · check again for a fresh fix', true);
+        if (statusEl && typeof statusEl.focus === 'function') {
+          statusEl.focus();
         }
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
         const friendly = typeof logicApi.classifyIssError === 'function'
           ? logicApi.classifyIssError(error)
           : null;
-        status(friendly ? friendly : 'Could not check: ' + message);
+        status(friendly ? friendly : 'Could not check: ' + message, false);
         if (statusEl && statusEl.classList && typeof statusEl.classList.remove === 'function') {
           statusEl.classList.remove('is-success');
           if (typeof statusEl.removeAttribute === 'function') statusEl.removeAttribute('title');
@@ -208,7 +217,7 @@
       if (resultEl) {
         while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
       }
-      status('Cleared. Tap Check when you want the next station fix.');
+      status('Cleared. Tap Check when you want the next station fix.', false);
       if (statusEl && statusEl.classList && typeof statusEl.classList.remove === 'function') {
         statusEl.classList.remove('is-success');
         if (typeof statusEl.removeAttribute === 'function') statusEl.removeAttribute('title');
