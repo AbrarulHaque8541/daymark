@@ -64,6 +64,7 @@
     statusLine.setAttribute('role', 'status');
     statusLine.setAttribute('aria-live', 'polite');
     statusLine.setAttribute('aria-atomic', 'true');
+    statusLine.setAttribute('tabindex', '-1');
     aside.appendChild(statusLine);
 
     const result = doc.createElement('div');
@@ -110,14 +111,22 @@
       }
     }
 
-    function status(message) {
-      if (statusEl) statusEl.textContent = message;
+    function status(message, isSuccess) {
+      if (statusEl) {
+        statusEl.textContent = message;
+        if (statusEl.classList && typeof statusEl.classList.toggle === 'function') {
+          statusEl.classList.toggle('is-success', isSuccess === true);
+        }
+      }
     }
 
     function clearResult() {
       if (!resultEl) return;
       while (resultEl.firstChild) resultEl.removeChild(resultEl.firstChild);
       resultEl.textContent = '';
+      if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+        resultEl.classList.add('is-empty');
+      }
     }
 
     function renderQuake(quake) {
@@ -127,7 +136,9 @@
       if (quake.place) parts.push(quake.place);
       if (quake.time) parts.push(quake.time);
       if (quake.tsunami) parts.push('tsunami alert possible');
-      resultEl.appendChild(doc.createTextNode(parts.join(' · ') + ' · '));
+      const line = doc.createElement('p');
+      line.className = 'feed-list-item';
+      line.appendChild(doc.createTextNode(parts.join(' · ') + ' · '));
       if (quake.url) {
         const link = doc.createElement('a');
         link.href = quake.url;
@@ -135,9 +146,9 @@
         link.setAttribute('target', '_blank');
         link.setAttribute('rel', 'noopener noreferrer');
         link.setAttribute('aria-label', 'Open the USGS page for ' + (quake.place || 'this earthquake'));
-        resultEl.appendChild(link);
+        line.appendChild(link);
       }
-      resultEl.appendChild(doc.createTextNode(' '));
+      if (resultEl.appendChild) resultEl.appendChild(line);
     }
 
     function describeHidden(record) {
@@ -147,8 +158,17 @@
     function render(record) {
       if (!resultEl || !record) return;
       clearResult();
+      if (resultEl.classList && typeof resultEl.classList.remove === 'function') {
+        resultEl.classList.remove('is-empty');
+      }
       if (!record.quakes || !record.quakes.length) {
-        resultEl.appendChild(doc.createTextNode('No significant earthquakes reported in the past 24 hours.'));
+        const empty = doc.createElement('p');
+        empty.className = 'feed-list-item';
+        empty.textContent = 'No significant earthquakes reported in the past 24 hours.';
+        if (resultEl.appendChild) resultEl.appendChild(empty);
+        if (resultEl.classList && typeof resultEl.classList.add === 'function') {
+          resultEl.classList.add('is-empty');
+        }
         return;
       }
       for (let i = 0; i < record.quakes.length; i += 1) renderQuake(record.quakes[i]);
@@ -170,13 +190,16 @@
         render(record);
         status('Updated · ' + now().slice(0, 16).replace('T', ' ')
           + ' UTC · nothing saved on this device'
-          + describeHidden(record));
+          + describeHidden(record), true);
+        if (statusEl && typeof statusEl.focus === 'function') {
+          statusEl.focus();
+        }
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
         const friendly = typeof quakesApi.classifiesError === 'function'
           ? quakesApi.classifiesError(error)
           : null;
-        status(friendly ? friendly : 'Could not check: ' + message);
+        status(friendly ? friendly : 'Could not check: ' + message, false);
         clearResult();
       } finally {
         setBusy(false);
@@ -186,7 +209,7 @@
     function onClear() {
       if (busy) return;
       clearResult();
-      status('Cleared. Tap Check to fetch the latest significant earthquakes.');
+      status('Cleared. Tap Check to fetch the latest significant earthquakes.', false);
     }
 
     function onSubmit(event) {
