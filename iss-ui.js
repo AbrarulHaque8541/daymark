@@ -193,7 +193,16 @@
         status('Updated · ' + position.fetchedAt.slice(0, 16).replace('T', ' ')
           + ' UTC · not saved on this device · check again for a fresh fix', true);
         if (statusEl && typeof statusEl.focus === 'function') {
-          statusEl.focus();
+          // Small a11y improvement: defer focus so the live region has painted
+          // and screen readers reliably announce the confirmation.
+          const focusStatus = () => {
+            if (typeof statusEl.focus === 'function') statusEl.focus({ preventScroll: false });
+          };
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(focusStatus);
+          } else {
+            setTimeout(focusStatus, 0);
+          }
         }
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
