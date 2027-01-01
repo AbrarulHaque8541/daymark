@@ -83,6 +83,7 @@
     statusLine.setAttribute('role', 'status');
     statusLine.setAttribute('aria-live', 'polite');
     statusLine.setAttribute('aria-atomic', 'true');
+    statusLine.setAttribute('tabindex', '-1');
     aside.appendChild(statusLine);
 
     const result = doc.createElement('div');
@@ -196,6 +197,9 @@
         render(listing);
         status('Updated · ' + now().slice(0, 16).replace('T', ' ')
           + ' UTC · nothing saved on this device', true);
+        if (statusEl && typeof statusEl.focus === 'function') {
+          statusEl.focus();
+        }
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
         const friendly = typeof api.classifiesError === 'function'
