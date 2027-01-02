@@ -64,6 +64,7 @@
     statusLine.setAttribute('role', 'status');
     statusLine.setAttribute('aria-live', 'polite');
     statusLine.setAttribute('aria-atomic', 'true');
+    statusLine.setAttribute('tabindex', '-1');
     aside.appendChild(statusLine);
 
     const result = doc.createElement('div');
@@ -145,6 +146,18 @@
         status('Updated · ' + now().slice(0, 16).replace('T', ' ')
           + ' UTC · nothing saved on this device'
           + describeTruncation(record), true);
+        if (statusEl && typeof statusEl.focus === 'function') {
+          // Small a11y improvement: defer focus so the live region has painted
+          // and screen readers reliably announce the confirmation.
+          const focusStatus = () => {
+            if (typeof statusEl.focus === 'function') statusEl.focus({ preventScroll: false });
+          };
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(focusStatus);
+          } else {
+            setTimeout(focusStatus, 0);
+          }
+        }
       } catch (error) {
         const message = error && error.message ? error.message : 'unknown error';
         const friendly = typeof api.classifiesError === 'function'
